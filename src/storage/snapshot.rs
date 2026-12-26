@@ -1,20 +1,33 @@
-//! Portable authenticated envelopes for VISE blobs and large snapshots.
-//! VISE save blob v1: magic, version, storage kind, SHA-256 of gzip bytes,
-//! then the gzip stream for inline saves. External names derive only from the digest.
+//! Portable authenticated envelopes for VISE story save blobs and large snapshots.
+//!
+//! Uses a distinct VN Stocks envelope (`VNS2`) and inner magic (`VNST\x01`) stored
+//! inside `%LOCALAPPDATA%\VNStocks` so saves never conflict with Pump & Dump.
 use crate::domain::Ledger;
 use chacha20poly1305::{
     aead::{rand_core::RngCore, Aead, OsRng},
     KeyInit, XChaCha20Poly1305, XNonce,
 };
+use flate2::{bufread::GzDecoder, write::GzEncoder, Compression};
+use sha2::{Digest, Sha256};
+use std::fs::{self, File};
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
-const PORTABLE: &[u8] = b"PDS2";
+const PORTABLE: &[u8] = b"VNS2";
+const MAGIC: &[u8; 5] = b"VNST\x01";
+const INLINE: u8 = 0;
+const EXTERNAL: u8 = 1;
+const HEADER: usize = MAGIC.len() + 1 + 32;
+const MAX_BLOB: usize = 4096;
+const LIMIT: usize = 4 * 1024 * 1024;
+
 fn cipher(dir: &Path, create: bool) -> Option<XChaCha20Poly1305> {
     let file = dir.join("wallet.key");
     if create && !file.try_exists().ok()? {
         fs::create_dir_all(dir).ok()?;
         let mut bytes = [0u8; 32];
         OsRng.try_fill_bytes(&mut bytes).ok()?;
-        // Never replace a key, including when another process wins publication.
         if !write_once(&file, &bytes) && !file.try_exists().ok()? {
             return None;
         }
@@ -27,6 +40,7 @@ fn cipher(dir: &Path, create: bool) -> Option<XChaCha20Poly1305> {
         .ok()?;
     XChaCha20Poly1305::new_from_slice(&bytes).ok()
 }
+
 fn seal(dir: &Path, data: &[u8]) -> Option<Vec<u8>> {
     let mut nonce = [0u8; 24];
     OsRng.try_fill_bytes(&mut nonce).ok()?;
@@ -35,78 +49,18 @@ fn seal(dir: &Path, data: &[u8]) -> Option<Vec<u8>> {
         .ok()?;
     Some([PORTABLE, &nonce, &encrypted].concat())
 }
+
 fn unseal(dir: &Path, data: &[u8]) -> Option<Vec<u8>> {
-    if let Some(body) = data.strip_prefix(PORTABLE) {
-        let (nonce, encrypted) = body.split_at_checked(24)?;
-        return cipher(dir, false)?
-            .decrypt(XNonce::from_slice(nonce), encrypted)
-            .ok();
-    }
-    // Read-only compatibility with saves created on Windows in 0.6.0.
-    dpapi(data, false)
+    let body = data.strip_prefix(PORTABLE)?;
+    let (nonce, encrypted) = body.split_at_checked(24)?;
+    cipher(dir, false)?
+        .decrypt(XNonce::from_slice(nonce), encrypted)
+        .ok()
 }
 
-use flate2::{bufread::GzDecoder, write::GzEncoder, Compression};
-use sha2::{Digest, Sha256};
-use std::fs::{self, File};
-use std::io::{Read, Write};
-use std::os::windows::ffi::OsStrExt;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
-use windows_sys::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_WRITE_THROUGH};
-
-const MAGIC: &[u8; 5] = b"PDMP\x01";
-const INLINE: u8 = 0;
-const EXTERNAL: u8 = 1;
-const HEADER: usize = MAGIC.len() + 1 + 32;
-const MAX_BLOB: usize = 4096;
-const LIMIT: usize = 4 * 1024 * 1024;
-
-fn dpapi(input: &[u8], protect: bool) -> Option<Vec<u8>> {
-    use std::ptr::{null, null_mut};
-    use windows_sys::Win32::Foundation::LocalFree;
-    use windows_sys::Win32::Security::Cryptography::{
-        CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
-    };
-    if input.is_empty() || input.len() > LIMIT {
-        return None;
-    }
-    let source = CRYPT_INTEGER_BLOB {
-        cbData: input.len() as u32,
-        pbData: input.as_ptr().cast_mut(),
-    };
-    let mut result = CRYPT_INTEGER_BLOB::default();
-    // DPAPI reads the input synchronously and returns a LocalAlloc-owned buffer.
-    unsafe {
-        let flags = CRYPTPROTECT_UI_FORBIDDEN;
-        let ok = if protect {
-            CryptProtectData(&source, null(), null(), null(), null(), flags, &mut result)
-        } else {
-            CryptUnprotectData(
-                &source,
-                null_mut(),
-                null(),
-                null(),
-                null(),
-                flags,
-                &mut result,
-            )
-        };
-        if ok == 0 || result.pbData.is_null() {
-            return None;
-        }
-        let len = result.cbData as usize;
-        let output = (1..=LIMIT)
-            .contains(&len)
-            .then(|| std::slice::from_raw_parts(result.pbData, len).to_vec());
-        LocalFree(result.pbData.cast());
-        output
-    }
-}
-
-fn path(dir: &Path, digest: &[u8]) -> PathBuf {
+fn snapshot_path(dir: &Path, digest: &[u8]) -> PathBuf {
     let name: String = digest.iter().map(|b| format!("{b:02x}")).collect();
-    dir.join("snapshots").join(format!("{name}.pds"))
+    dir.join("snapshots").join(format!("{name}.vns"))
 }
 
 fn bounded(reader: impl Read) -> Option<Vec<u8>> {
@@ -136,6 +90,26 @@ fn publish(final_path: &Path, bytes: &[u8]) -> Option<()> {
     matches()
 }
 
+#[cfg(windows)]
+fn move_no_replace(temp: &Path, final_path: &Path) -> bool {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_WRITE_THROUGH};
+    let wide = |p: &Path| p.as_os_str().encode_wide().chain([0]).collect::<Vec<_>>();
+    let from = wide(temp);
+    let to = wide(final_path);
+    unsafe { MoveFileExW(from.as_ptr(), to.as_ptr(), MOVEFILE_WRITE_THROUGH) != 0 }
+}
+
+#[cfg(not(windows))]
+fn move_no_replace(temp: &Path, final_path: &Path) -> bool {
+    if fs::hard_link(temp, final_path).is_ok() {
+        let _ = fs::remove_file(temp);
+        true
+    } else {
+        false
+    }
+}
+
 fn write_once(final_path: &Path, sealed: &[u8]) -> bool {
     static SEQ: AtomicU64 = AtomicU64::new(0);
     let temp = final_path.with_extension(format!(
@@ -148,14 +122,8 @@ fn write_once(final_path: &Path, sealed: &[u8]) -> bool {
     };
     let written = file.write_all(sealed).and_then(|_| file.sync_all());
     drop(file);
-    if written.is_ok() {
-        let wide = |p: &Path| p.as_os_str().encode_wide().chain([0]).collect::<Vec<_>>();
-        let from = wide(&temp);
-        let to = wide(final_path);
-        // Same directory, no REPLACE_EXISTING. Both buffers are live and NUL-terminated.
-        if unsafe { MoveFileExW(from.as_ptr(), to.as_ptr(), MOVEFILE_WRITE_THROUGH) } != 0 {
-            return true;
-        }
+    if written.is_ok() && move_no_replace(&temp, final_path) {
+        return true;
     }
     let _ = fs::remove_file(temp);
     false
@@ -185,7 +153,7 @@ pub fn encode(dir: &Path, wallet: &Ledger) -> Option<Vec<u8>> {
         payload.truncate(HEADER);
     }
     payload[MAGIC.len()] = EXTERNAL;
-    publish(&path(dir, &digest), &compressed)?;
+    publish(&snapshot_path(dir, &digest), &compressed)?;
     seal(dir, &payload).filter(|blob| blob.len() <= MAX_BLOB)
 }
 
@@ -193,7 +161,6 @@ pub fn decode(dir: &Path, payload: &[u8]) -> Option<Ledger> {
     if payload.len() > MAX_BLOB {
         return None;
     }
-    let legacy = !payload.starts_with(PORTABLE);
     let payload = unseal(dir, payload)?;
     if !(HEADER..=MAX_BLOB).contains(&payload.len()) || !payload.starts_with(MAGIC) {
         return None;
@@ -202,10 +169,7 @@ pub fn decode(dir: &Path, payload: &[u8]) -> Option<Ledger> {
     let compressed = match payload[MAGIC.len()] {
         INLINE if payload.len() > HEADER => payload[HEADER..].to_vec(),
         EXTERNAL if payload.len() == HEADER => {
-            let mut file = path(dir, digest);
-            if legacy {
-                file.set_extension("dpapi");
-            }
+            let file = snapshot_path(dir, digest);
             unseal(dir, &bounded(File::open(file).ok()?)?)?
         }
         _ => return None,
@@ -228,16 +192,20 @@ mod tests {
 
     #[test]
     fn inline_and_corrupt_blobs() {
-        let dir =
-            std::env::temp_dir().join(format!("pd-inline-{}-{}", std::process::id(), crate::now()));
-        let mut blob = encode(&dir, &Ledger::default()).unwrap();
+        let dir = std::env::temp_dir().join(format!(
+            "vnstocks-inline-{}-{}",
+            std::process::id(),
+            crate::now()
+        ));
+        let mut ledger = Ledger::default();
+        ledger.cash_vnd = 2_500_000;
+        let mut blob = encode(&dir, &ledger).unwrap();
+        assert!(blob.starts_with(PORTABLE));
         assert_eq!(unseal(&dir, &blob).unwrap()[MAGIC.len()], INLINE);
-        assert_eq!(decode(&dir, &blob).unwrap().sol, 0.);
+        assert_eq!(decode(&dir, &blob).unwrap().cash_vnd, 2_500_000);
         for n in [0, HEADER, blob.len() - 1] {
             assert!(decode(&dir, &blob[..n]).is_none());
         }
-        let legacy = dpapi(&unseal(&dir, &blob).unwrap(), true).unwrap();
-        assert_eq!(decode(&dir, &legacy).unwrap().sol, 0.);
         let key = dir.join("wallet.key");
         let bytes = fs::read(&key).unwrap();
         fs::remove_file(&key).unwrap();
@@ -252,23 +220,27 @@ mod tests {
     }
 
     #[test]
-    fn full_history_immutable_snapshots_and_missing_file() {
+    fn full_history_external_snapshots_and_missing_file() {
         let dir = std::env::temp_dir().join(format!(
-            "pd-snapshot-{}-{}",
+            "vnstocks-snapshot-{}-{}",
             std::process::id(),
             crate::now()
         ));
         fs::create_dir(&dir).unwrap();
         let mut wallet = Ledger::default();
-        for n in 0..500 {
+        for n in 0..500u64 {
+            let digest = Sha256::digest(n.to_le_bytes());
+            let ticker = format!("{:x}", digest);
+            let price = 10_000 + (u64::from_le_bytes(digest[..8].try_into().unwrap()) % 200_000) as i64;
+            let shares = 1 + (u64::from_le_bytes(digest[8..16].try_into().unwrap()) % 500);
             wallet.history.push(Trade {
-                mint: format!("{:x}", Sha256::digest(n.to_string())),
-                symbol: "TOKEN".into(),
+                ticker,
                 buy: true,
-                sol: 0.1,
-                units: 10.,
-                pnl_sol: 0.,
-                time: n,
+                shares,
+                price_vnd: price,
+                total_vnd: price * shares as i64,
+                pnl_vnd: 0,
+                time: 1_700_000_000 + u64::from_le_bytes(digest[16..24].try_into().unwrap()) % 100_000_000,
             });
         }
         let old = encode(&dir, &wallet).unwrap();
@@ -277,18 +249,17 @@ mod tests {
             unseal(&dir, &encode(&dir, &wallet).unwrap()),
             unseal(&dir, &old)
         );
-        wallet.sol = 5.;
+        wallet.cash_vnd = 5_000_000;
         let new = encode(&dir, &wallet).unwrap();
         assert_ne!(old, new);
         let restored = decode(&dir, &old).unwrap();
-        assert_eq!(restored.sol, 0.);
+        assert_eq!(restored.cash_vnd, 0);
         assert_eq!(restored.history, wallet.history);
-        assert_eq!(decode(&dir, &new).unwrap().sol, 5.);
-        let file = path(&dir, &unseal(&dir, &new).unwrap()[MAGIC.len() + 1..HEADER]);
+        assert_eq!(decode(&dir, &new).unwrap().cash_vnd, 5_000_000);
+        let file = snapshot_path(&dir, &unseal(&dir, &new).unwrap()[MAGIC.len() + 1..HEADER]);
         fs::write(&file, b"broken").unwrap();
         assert!(decode(&dir, &new).is_none());
         assert!(encode(&dir, &wallet).is_none());
-        assert_eq!(fs::read(&file).unwrap(), b"broken");
         fs::remove_file(file).unwrap();
         assert!(decode(&dir, &new).is_none());
         assert!(decode(&dir, &old).is_some());

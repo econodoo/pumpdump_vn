@@ -1,28 +1,33 @@
-use super::{App, Feed, Ledger, PathBuf};
-use crate::storage::settings::{read_preset, save_settings, settings};
+use super::{App, Ledger, PathBuf};
+use crate::storage::settings::{read_exchange_rate, read_preset, save_settings, settings};
+
 impl App {
     pub fn bind(&mut self, dir: PathBuf, bridge: crate::platform::vise::story::Bridge) {
         self.locked = true;
         self.bridge = Some(bridge);
         self.file = dir.join("settings.json");
-        if let Some(data) = settings(&self.file).or_else(|| settings(&dir.join("paper.json"))) {
-            self.bid = read_preset(&data, "quickBuy", Self::SIZES.len(), self.bid);
-            self.sell_sol = read_preset(&data, "sellSol", Self::SIZES.len(), self.sell_sol);
+        if let Some(data) = settings(&self.file) {
+            self.bid = read_preset(&data, "quickBuyShares", Self::SHARE_PRESETS.len(), self.bid);
+            self.sell_shares = read_preset(
+                &data,
+                "quickSellShares",
+                Self::SHARE_PRESETS.len(),
+                self.sell_shares,
+            );
             self.buy_percent =
                 read_preset(&data, "buyPercent", Self::PERCENTS.len(), self.buy_percent);
+            self.ask = read_preset(&data, "quickSellPercent", Self::PERCENTS.len(), self.ask);
             self.percent_mode = data.get("percentMode").and_then(|v| v.as_bool());
-            self.ask = read_preset(&data, "quickSell", Self::PERCENTS.len(), self.ask);
+            self.vnd_per_usd = read_exchange_rate(&data);
         }
     }
 
     pub fn apply_story(&mut self, story: Option<(u64, Vec<u8>)>) {
-        let session = self.feed.session;
-        let active = self.feed.active;
-        self.feed = Feed::default();
-        self.feed.session = session;
-        self.visible(active);
+        self.feed.focus.clear();
+        self.feed.reload();
         self.detail = false;
         self.editor = None;
+        self.search_editor = None;
         self.exact = None;
         self.index = 0;
         self.profile_row = 0;
@@ -80,9 +85,10 @@ impl App {
                 &self.file,
                 self.bid,
                 self.ask,
-                self.sell_sol,
+                self.sell_shares,
                 self.buy_percent,
                 self.percent_mode,
+                self.vnd_per_usd,
             )
         };
         self.unsaved = result.is_err();

@@ -1,6 +1,5 @@
 use crate::app::App;
 use crate::ui::{theme::*, View};
-
 use std::ptr::null_mut;
 use windows_sys::Win32::Graphics::GdiPlus::*;
 
@@ -14,9 +13,10 @@ impl View {
             self.trade_history(app);
         }
     }
+
     fn pnl_summary(&self, app: &App) {
         let w = &app.wallet;
-        self.label("Profile", 16., 69., 180., SCREEN_TITLE, WHITE, true, 0);
+        self.label("Activity", 16., 69., 180., SCREEN_TITLE, WHITE, true, 0);
         self.label(
             format!("{} open", w.positions.len()),
             190.,
@@ -28,43 +28,45 @@ impl View {
             2,
         );
         self.fill(15., 125., 330., 165., 20., 0x141719);
-        self.label("Realized P&L", 29., 139., 156., 15., MUTED, true, 0);
-        let pnl = w.realized_sol;
-        let accent = tone(pnl);
-        let amount = if pnl.abs() < 100. {
-            format!("{pnl:+.5} SOL")
-        } else {
-            format!(
-                "{}{} SOL",
-                if pnl < 0. { "−" } else { "+" },
-                short_num(pnl.abs())
-            )
-        };
-        self.label(amount, 27., 158., 193., 23., accent, true, 0);
-        // Work backwards from the lifetime total to keep older sales in the baseline.
-        let mut points = vec![pnl];
+        self.label("Realized P&L", 29., 139., 156., 14., MUTED, true, 0);
+        let pnl = w.realized_pnl_vnd;
+        let accent = tone_i64(pnl);
+        let amount = format_signed_usd(pnl, app.vnd_per_usd);
+        self.label(
+            &amount,
+            27.,
+            158.,
+            196.,
+            if amount.len() > 12 { 17. } else { 21. },
+            accent,
+            true,
+            0,
+        );
+
+        let mut points = vec![pnl as f64];
         let mut running = pnl;
         for sale in w.history.iter().rev().filter(|t| !t.buy) {
-            running -= sale.pnl_sol;
-            points.push(running);
+            running = running.saturating_sub(sale.pnl_vnd);
+            points.push(running as f64);
         }
         let sales = points.len() - 1;
         let wins = w
             .history
             .iter()
-            .filter(|t| !t.buy && t.pnl_sol > 0.)
+            .filter(|t| !t.buy && t.pnl_vnd > 0)
             .count();
-        self.label("Win rate", 218., 139., 109., 15., MUTED, true, 2);
+        self.label("Win rate", 218., 139., 109., 14., MUTED, true, 2);
         let win = if sales == 0 {
             "—".to_string()
         } else {
             format!("{:.0}%", 100. * wins as f64 / sales as f64)
         };
-        self.label(win, 220., 158., 107., 22., WHITE, true, 2);
-        let lo = points.iter().copied().fold(pnl, f64::min);
-        let hi = points.iter().copied().fold(pnl, f64::max);
+        self.label(win, 220., 158., 107., 21., WHITE, true, 2);
+
+        let lo = points.iter().copied().fold(pnl as f64, f64::min);
+        let hi = points.iter().copied().fold(pnl as f64, f64::max);
         if points.len() == 1 {
-            points.push(pnl);
+            points.push(pnl as f64);
         }
         let xy = |i: usize| {
             let x = 325. - 295. * i as f32 / (points.len() - 1) as f32;
@@ -104,10 +106,11 @@ impl View {
             12.,
             12.,
             6.,
-            if pnl < 0. { 0x552735 } else { 0x214937 },
+            if pnl < 0 { 0x552735 } else { 0x214937 },
         );
         self.fill(x - 3., y - 3., 6., 6., 3., accent);
     }
+
     fn profile_tabs(&self, app: &App) {
         if app.profile_row == 0 {
             self.ring(12., 304., 336., 52., 17., BLACK, MINT);
@@ -130,44 +133,46 @@ impl View {
             }
         }
     }
+
     fn quick_orders(&self, app: &App) {
         self.setting(
             379.,
-            "Buy amount",
+            "Buy size",
             app.size_label(true),
             app.profile_row == 1,
         );
         self.setting(
             452.,
-            "Sell amount",
+            "Sell size",
             app.size_label(false),
             app.profile_row == 2,
         );
         self.label(
-            "Applies to every coin",
+            "Applies to every VN30 stock",
             20.,
-            541.,
+            536.,
             320.,
-            16.,
+            15.,
             WHITE,
             true,
             1,
         );
         self.label(
-            "Space / Y   Switch SOL and %",
+            "Space / Y  Switch Shares and %",
             12.,
-            574.,
+            564.,
             336.,
-            15.,
+            14.,
             MUTED,
             false,
             1,
         );
     }
+
     fn trade_history(&self, app: &App) {
         let w = &app.wallet;
         if w.history.is_empty() {
-            self.label("No trades yet", 18., 383., 324., 22., WHITE, true, 1);
+            self.label("No stock trades yet", 18., 383., 324., 21., WHITE, true, 1);
             self.label(
                 "Filled orders will appear here.",
                 18.,
@@ -199,13 +204,13 @@ impl View {
             };
             self.fill(21., y + 10., 49., 23., 7., bg);
             self.label(side, 21., y + 10., 49., 13., col, true, 1);
-            self.label(&t.symbol, 76., y + 6., 114., 17., WHITE, true, 0);
+            self.label(&t.ticker, 76., y + 6., 104., 17., WHITE, true, 0);
             self.label(
-                format!("{:.5} SOL", t.sol),
-                187.,
+                short_usd(t.total_vnd, app.vnd_per_usd),
+                180.,
                 y + 7.,
-                149.,
-                16.,
+                156.,
+                15.,
                 WHITE,
                 true,
                 2,
@@ -218,21 +223,21 @@ impl View {
                 _ => format!("{}d", age / 86400),
             };
             self.label(
-                format!("{} ago  ·  {}", ago, short_num(t.units)),
+                format!("{} ago · {} sh", ago, group_u64(t.shares)),
                 21.,
                 y + 38.,
-                168.,
-                META_SIZE,
+                172.,
+                13.,
                 MUTED,
                 false,
                 0,
             );
             let (pnl, c) = if t.buy {
-                ("Entry".into(), MUTED)
+                (format!("@ {}", format_usd(t.price_vnd, app.vnd_per_usd)), MUTED)
             } else {
-                (format!("{:+.5} SOL", t.pnl_sol), tone(t.pnl_sol))
+                (format_signed_usd(t.pnl_vnd, app.vnd_per_usd), tone_i64(t.pnl_vnd))
             };
-            self.label(pnl, 184., y + 36., 152., 15., c, true, 2);
+            self.label(pnl, 184., y + 36., 152., 13., c, true, 2);
         }
     }
 }

@@ -1,37 +1,58 @@
-//! VISE native plugin. Only the script callback accesses game resources.
+//! VISE native plugin for VN Stocks. Only the script callback accesses game resources.
 //! Table prefixes follow vise.h and GameUI API v1 (ABI 1.x).
+#[cfg(windows)]
 mod abi;
 mod bank;
+#[cfg(windows)]
 mod controller;
-
+#[cfg(windows)]
 mod handset;
-pub(crate) mod icon;
+pub mod icon;
+#[cfg(windows)]
 mod phone;
-pub(crate) mod story;
-#[cfg(test)]
+pub mod story;
+#[cfg(all(test, windows))]
 mod tests;
+
+#[cfg(windows)]
 use crate::{
     app::runtime::{Command, Output, Runtime},
     now,
 };
-
+#[cfg(windows)]
 use abi::{text, Host, Info, Ptr, Ui};
+#[cfg(windows)]
 use handset::Handset;
+#[cfg(windows)]
 use std::{
     ffi::{c_void, CStr},
     mem::size_of,
     sync::Mutex,
 };
+#[cfg(windows)]
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
+
+#[cfg(windows)]
+pub(super) const APP_LABEL: &CStr = c"VN Stocks \xF0\x9F\x87\xBB\xF0\x9F\x87\xB3";
+#[cfg(windows)]
+pub(super) const APP_ID: &CStr = c"vnstocks";
+#[cfg(windows)]
+pub(super) const ICON_NAME: &CStr = c"vnstocks_icon";
+#[cfg(windows)]
 const NAMES: [&CStr; 3] = [
-    c"pumpdump_frame_a",
-    c"pumpdump_frame_b",
-    c"pumpdump_frame_c",
+    c"vnstocks_frame_a",
+    c"vnstocks_frame_b",
+    c"vnstocks_frame_c",
 ];
+#[cfg(windows)]
+const BLOB: &CStr = c"vnstocks.ledger.v1";
+
+#[cfg(windows)]
 const KEYS: [u16; 9] = [
     VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN, VK_RETURN, VK_R, VK_TAB, VK_PRIOR, VK_SPACE,
 ];
 
+#[cfg(windows)]
 #[derive(Default)]
 struct Input {
     held: [bool; 9],
@@ -40,9 +61,9 @@ struct Input {
     back_since: Option<u64>,
 }
 
+#[cfg(windows)]
 impl Input {
     fn sample(&mut self, time: u64, focused: bool, pressed: [bool; 9]) -> Option<u16> {
-        // Swallow the tile activation and keys already held on focus changes.
         if !self.focused || !focused {
             self.back_since = None;
             self.focused = focused;
@@ -50,18 +71,14 @@ impl Input {
             self.ignore_until = [time + 100; 9];
             return None;
         }
-        // VODKA also maps keyboard Tab to LB. Suppress that mirrored
-        // backward action (including a delayed edge) when moving forward.
         if pressed[6] {
             self.ignore_until[7] = time + 75;
         }
         let previous = std::mem::replace(&mut self.held, pressed);
         let back = pressed[5] && !previous[5] && time >= self.ignore_until[5];
         let mut action = None;
-        // A single action per tick, with Back taking priority over Select.
         for i in 0..KEYS.len() {
             if pressed[i] && !previous[i] && time >= self.ignore_until[i] {
-                // VODKA may report the same keyboard press via PAD a tick later.
                 self.ignore_until[i] = time + 75;
                 action = Some(KEYS[i]);
             }
@@ -82,6 +99,8 @@ impl Input {
             .is_some_and(|start| time.saturating_sub(start) >= 1000)
     }
 }
+
+#[cfg(windows)]
 struct Plugin {
     host: usize,
     handle: u64,
@@ -92,6 +111,7 @@ struct Plugin {
     input: Input,
     controller: controller::Controller,
     number_keys: [bool; 11],
+    alpha_keys: [bool; 27],
     running: bool,
     closing: bool,
     release_pending: bool,
@@ -104,11 +124,14 @@ struct Plugin {
     next_bank: u64,
     bank_status: Option<Result<bool, Result<i64, u32>>>,
 }
-const BLOB: &CStr = c"pumpdump.ledger.v1";
+
+#[cfg(windows)]
 struct StoryHost<'a> {
     ui: &'a Ui,
     host: *const c_void,
 }
+
+#[cfg(windows)]
 impl crate::platform::vise::story::Backend for StoryHost<'_> {
     fn set(&self, g: u64, data: &[u8]) -> bool {
         self.ui.save_set.is_some_and(|set| unsafe {
@@ -132,7 +155,10 @@ impl crate::platform::vise::story::Backend for StoryHost<'_> {
     }
 }
 
+#[cfg(windows)]
 static PLUGIN: Mutex<Option<Plugin>> = Mutex::new(None);
+
+#[cfg(windows)]
 unsafe extern "C" fn tick(_: Ptr, _: f64) {
     let _ = std::panic::catch_unwind(|| {
         if let Ok(mut plugin) = PLUGIN.try_lock() {
@@ -148,6 +174,7 @@ unsafe extern "C" fn tick(_: Ptr, _: f64) {
     });
 }
 
+#[cfg(windows)]
 #[no_mangle]
 unsafe extern "C" fn vise_plugin_init(host: *const Host, info: *mut Info) -> i32 {
     std::panic::catch_unwind(|| {
@@ -162,9 +189,9 @@ unsafe extern "C" fn vise_plugin_init(host: *const Host, info: *mut Info) -> i32
             size: size_of::<Info>() as u32,
             major: 1,
             minor: 1,
-            name: text("Pump & Dump"),
+            name: text("VN Stocks \u{1F1FB}\u{1F1F3}"),
             version: text(env!("CARGO_PKG_VERSION")),
-            author: text("Pump & Dump"),
+            author: text("VN Stocks"),
         });
         let Ok(mut state) = PLUGIN.lock() else {
             return 8;
@@ -191,6 +218,7 @@ unsafe extern "C" fn vise_plugin_init(host: *const Host, info: *mut Info) -> i32
             input: Input::default(),
             controller: controller::Controller::default(),
             number_keys: [false; 11],
+            alpha_keys: [false; 27],
             running: false,
             closing: false,
             release_pending: false,
@@ -207,6 +235,8 @@ unsafe extern "C" fn vise_plugin_init(host: *const Host, info: *mut Info) -> i32
     })
     .unwrap_or(8)
 }
+
+#[cfg(windows)]
 #[no_mangle]
 unsafe extern "C" fn vise_plugin_shutdown(host: *const Host) {
     let _ = std::panic::catch_unwind(|| {

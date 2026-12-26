@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "vn-stocks",
+  "name": "VN Stocks",
+  "author": "econodoo",
+  "homepage": "https://github.com/econodoo/pumpdump_vn",
+  "license": "MIT",
+  "kind": "mod",
+  "category": [
+    "gameplay"
+  ],
+  "summary": {
+    "en": "An offline in-game phone app for trading 25 verified Vietnamese VN30 stocks in VND using BuckMe."
+  },
+  "description": {
+    "en": "VN Stocks adds a standalone Vietnamese stock trading app to the GTA VI in-game phone (based on Pump & Dump). Version 0.1 runs 100% offline with 25 verified VN30 closing prices from December 25, 2026, exact integer VND accounting displayed in readable USD ($1 = 1,000 VND, e.g. 47,100 VND = $47.10), BuckMe integration, and isolated story-save persistence. Installs alongside Pump & Dump without overwriting PumpDump.asi."
+  },
+  "how_to_use": {
+    "en": "Open VN Stocks on the in-game phone (check the next page of apps if needed). Deposit BuckMe USD into VND in Wallet, then browse and trade 25 VN30 stocks in Market."
+  },
+  "claims": {
+    "files": [],
+    "hotkeys": []
+  },
+  "requires": [
+    {
+      "id": "vise",
+      "min": "0.9.5"
+    }
+  ],
+  "conflicts": [],
+  "versions": [
+    {
+      "version": "0.1.0",
+      "released": "2026-12-26",
+      "asset": {
+        "url": "https://github.com/econodoo/pumpdump_vn/releases/download/v0.1.0/VNStocks-v0.1.0-win64.zip",
+        "sha256": "c99ef1705c3722e180d54b9cead983bb7aaf53b192e5973b82167ce710a543ee",
+        "size": 772476
+      },
+      "builds": {
+        "vodka": "untested"
+      },
+      "install": [
+        {
+          "from": "VNStocks.asi",
+          "to": "{exe}/plugins/"
+        }
+      ],
+      "keep_on_update": [],
+      "changelog": {
+        "en": "Initial release of VN Stocks 0.1.0 (Windows x64 \u00b7 Story Mode \u00b7 VISE 0.9.5+ GameUI). Includes 25 verified VN30 stocks with December 25, 2026 offline closing prices, exact integer VND accounting, BuckMe USD/VND wallet with transaction history, sector filters, search, and isolated story saves."
+      }
+    }
+  ]
+}

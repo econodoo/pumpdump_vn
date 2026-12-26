@@ -1,189 +1,129 @@
 use crate::app::App;
-use crate::providers::spot;
-use crate::providers::stock;
+use crate::domain::Stock;
 use crate::ui::{theme::*, View};
-use std::collections::BTreeSet;
-
-use crate::{Coin, Feed};
 
 impl View {
-    pub(in crate::ui) fn detail(&self, app: &App, time: u64, visible: &mut BTreeSet<String>) {
-        let feed = &app.feed;
-        let Some(coin) = feed.latest.get(&feed.focus) else {
+    pub(in crate::ui) fn detail(&self, app: &App) {
+        let Some(stock) = app.feed.latest.get(&app.feed.focus) else {
             return;
         };
-        if !spot(&coin.mint) {
-            visible.insert(coin.mint.clone());
-        }
-
-        self.instrument(feed, coin, time);
-        self.price_chart(feed, coin);
-        self.position(app, coin, time);
-        self.trade_buttons(app, coin);
+        self.instrument(stock, app.vnd_per_usd);
+        self.price_chart(&app.feed, stock, app.vnd_per_usd);
+        self.position(app, stock);
+        self.trade_buttons(app, stock);
     }
-    fn instrument(&self, feed: &Feed, coin: &Coin, time: u64) {
-        self.avatar(feed, coin, 18., 80.);
-        self.label(&coin.symbol, 76., 73., 148., 19., WHITE, true, 0);
-        let start: String = coin.mint.chars().take(5).collect();
-        let end: String = coin
-            .mint
-            .chars()
-            .skip(coin.mint.chars().count().saturating_sub(4))
-            .collect();
+
+    fn instrument(&self, stock: &Stock, vnd_per_usd: i64) {
+        self.stock_avatar(stock, 18., 74.);
+        self.label(&stock.ticker, 76., 69., 142., 20., WHITE, true, 0);
+        self.label(&stock.company_name, 76., 99., 178., 13., MUTED, false, 0);
+        self.label(&stock.sector, 76., 118., 160., 12., GOLD, true, 0);
+
+        let change_str = format!("{:+.2}%", stock.change_pct);
         self.label(
-            if spot(&coin.mint) {
-                format!("{} / USD", coin.symbol)
-            } else {
-                format!("{start}…{end}")
-            },
-            76.,
-            105.,
-            143.,
-            META_SIZE,
-            MUTED,
-            false,
-            0,
-        );
-        self.label(
-            if spot(&coin.mint) || stock(&coin.mint) {
-                format!("{:+.2}%", coin.change)
-            } else {
-                format!("${}", short_num(coin.cap))
-            },
-            217.,
-            78.,
-            126.,
+            change_str,
+            222.,
+            72.,
+            122.,
             18.,
-            WHITE,
+            tone_f64(stock.change_pct),
             true,
             2,
         );
-        self.label(
-            if spot(&coin.mint) {
-                "DAY UTC"
-            } else if stock(&coin.mint) {
-                "24H"
-            } else {
-                "MKT CAP"
-            },
-            218.,
-            107.,
-            125.,
-            12.,
-            MUTED,
-            true,
-            2,
-        );
-        let digits = if (spot(&coin.mint) || stock(&coin.mint)) && coin.price >= 1. {
-            2
-        } else if coin.price < 0.001 {
-            9
-        } else {
-            6
-        };
-        self.label(
-            if spot(&coin.mint) || stock(&coin.mint) {
-                unit_price(coin.price)
-            } else {
-                format!("${:.digits$}", coin.price)
-            },
-            15.,
-            148.,
-            244.,
-            24.,
-            WHITE,
-            true,
-            0,
-        );
-        let stamp = feed.stamps.get(&coin.mint).copied().unwrap_or_default();
-        let age = if stamp == 0 {
-            "Sync".into()
-        } else {
-            format!("{}s ago", time.saturating_sub(stamp) / 1000)
-        };
-        self.label(age, 244., 157., 98., 14., MUTED, false, 2);
-    }
-    fn position(&self, app: &App, coin: &Coin, time: u64) {
-        let feed = &app.feed;
-        let stamp = feed.stamps.get(&coin.mint).copied().unwrap_or_default();
+        self.label("DAY CHG", 222., 100., 122., 11., MUTED, true, 2);
 
-        if let Some(pos) = app.wallet.positions.get(&coin.mint) {
-            self.fill(14., 390., 332., 94., 16., PANEL);
-            self.label("Open position", 24., 396., 162., META_SIZE, MINT, true, 0);
-            self.label("P&L", 194., 396., 140., META_SIZE, MUTED, true, 2);
-            let value = coin.price * pos.units;
-            let cost = pos.cost_sol * feed.rate;
-            let live = stamp != 0
-                && time.saturating_sub(stamp) <= 20_000
-                && !feed.quote_failed
-                && app.fresh()
-                && (value > 0. || feed.dead.contains(&coin.mint))
-                && cost > 0.;
+        if let Some(price) = stock.valid_price_vnd() {
+            let price_str = format_usd(price, vnd_per_usd);
             self.label(
-                if feed.dead.contains(&coin.mint) {
-                    "$0.00".into()
-                } else if value > 0. {
-                    format!("${}", short_num(value))
-                } else {
-                    "—".into()
-                },
-                23.,
-                418.,
-                151.,
-                21.,
+                &price_str,
+                16.,
+                146.,
+                200.,
+                25.,
                 WHITE,
                 true,
                 0,
             );
             self.label(
-                format!("{} {}", short_num(pos.units), coin.symbol),
-                24.,
-                452.,
-                181.,
-                META_SIZE,
+                format_vnd(price),
+                16.,
+                178.,
+                200.,
+                12.,
                 MUTED,
                 false,
                 0,
             );
-            if live {
-                let delta = value - cost;
-                let sign = if delta < 0. { "−" } else { "+" };
-                let color = tone(delta);
-                let amt = if delta.abs() < 0.01 {
-                    format!("{:.4}", delta.abs())
+        } else {
+            self.label("Unavailable", 16., 148., 220., 22., RED, true, 0);
+        }
+
+        // Prominent Market closed pill
+        self.fill(224., 151., 120., 26., 10., AMBER_BG);
+        self.label("Market closed", 224., 153., 120., 13., GOLD, true, 1);
+    }
+
+    fn position(&self, app: &App, stock: &Stock) {
+        let rate = app.vnd_per_usd;
+        if let Some(pos) = app.wallet.positions.get(&stock.ticker) {
+            self.fill(14., 392., 332., 92., 16., PANEL);
+            self.label("Shares owned", 24., 398., 160., 14., MINT, true, 0);
+            self.label("Unrealized P&L", 184., 398., 150., 14., MUTED, true, 2);
+
+            let val_str = stock
+                .valid_price_vnd()
+                .and_then(|p| pos.market_value_vnd(p))
+                .map(|v| format_usd(v, rate))
+                .unwrap_or_else(|| "—".into());
+            self.label(
+                &val_str,
+                24.,
+                420.,
+                166.,
+                if val_str.len() > 11 { 15. } else { 18. },
+                WHITE,
+                true,
+                0,
+            );
+            self.label(
+                format!(
+                    "{} {} · avg {}",
+                    group_u64(pos.shares),
+                    stock.ticker,
+                    format_usd(pos.avg_cost_vnd(), rate)
+                ),
+                24.,
+                453.,
+                195.,
+                13.,
+                MUTED,
+                false,
+                0,
+            );
+
+            if let Some(pnl) = stock
+                .valid_price_vnd()
+                .and_then(|p| pos.unrealized_pnl_vnd(p))
+            {
+                let pct = if pos.cost_vnd > 0 {
+                    100.0 * pnl as f64 / pos.cost_vnd as f64
                 } else {
-                    short_num(delta.abs())
+                    0.0
                 };
-                self.label(
-                    format!("{sign}${amt}"),
-                    175.,
-                    418.,
-                    159.,
-                    21.,
-                    color,
-                    true,
-                    2,
-                );
-                self.label(
-                    format!("{:+.2}%", 100. * delta / cost),
-                    204.,
-                    452.,
-                    130.,
-                    14.,
-                    color,
-                    true,
-                    2,
-                );
+                let c = tone_i64(pnl);
+                self.label(format_signed_usd(pnl, rate), 184., 420., 150., 15., c, true, 2);
+                self.label(format!("{pct:+.2}%"), 204., 453., 130., 13., c, true, 2);
             } else {
-                self.label("Last known", 183., 425., 150., 15., MUTED, true, 2);
+                self.label("Unavailable", 190., 424., 144., 14., RED, true, 2);
             }
         } else {
-            self.label("Available", 19., 427., 145., 16., MUTED, true, 0);
+            self.fill(14., 412., 332., 54., 14., PANEL);
+            self.label("Available cash", 24., 426., 130., 14., MUTED, true, 0);
             self.label(
-                format!("{:.4} SOL", app.wallet.sol),
-                164.,
-                427.,
-                176.,
+                format_usd(app.wallet.cash_vnd, rate),
+                150.,
+                425.,
+                184.,
                 16.,
                 WHITE,
                 true,
@@ -191,12 +131,21 @@ impl View {
             );
         }
     }
-    fn trade_buttons(&self, app: &App, coin: &Coin) {
-        let feed = &app.feed;
-        if feed.dead.contains(&coin.mint) {
+
+    fn trade_buttons(&self, app: &App, stock: &Stock) {
+        if !stock.is_tradable() {
             self.fill(14., 497., 332., 71., 15., PANEL);
-            self.label("Trading paused", 14., 505., 332., 18., WHITE, true, 1);
-            self.label("No liquidity", 14., 535., 332., 15., RED, true, 1);
+            self.label("Unavailable for trading", 14., 505., 332., 18., WHITE, true, 1);
+            self.label(
+                "Missing verified closing price",
+                14.,
+                536.,
+                332.,
+                14.,
+                RED,
+                true,
+                1,
+            );
             return;
         }
         let toggle = app.mode_focus;
@@ -206,7 +155,7 @@ impl View {
         self.fill(15., 497., 71., 71., 15., if toggle { MINT } else { PANEL });
         let ink = if toggle { BLACK } else { MINT };
         self.label(
-            if app.percent() { "%" } else { "SOL" },
+            if app.percent() { "%" } else { "Sh" },
             15.,
             500.,
             71.,
@@ -216,6 +165,7 @@ impl View {
             1,
         );
         self.label("⇄", 15., 527., 71., 22., ink, true, 1);
+
         for (i, (side, accent)) in [("Buy", MINT), ("Sell", RED)].into_iter().enumerate() {
             let x = 98. + i as f32 * 129.;
             let selected = !toggle && app.buy == (i == 0);
@@ -241,13 +191,12 @@ impl View {
                 1,
             );
             let amount = app.size_label(i == 0);
-            let font = if amount.len() > 9 { 14. } else { 16. };
             self.label(
                 amount,
                 x,
                 534.,
                 117.,
-                font,
+                15.,
                 if selected { BLACK } else { MUTED },
                 true,
                 1,

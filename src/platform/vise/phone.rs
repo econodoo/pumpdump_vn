@@ -1,4 +1,5 @@
 use super::*;
+
 impl Plugin {
     // Register the name before the first load, even if the phone has never opened.
     unsafe fn story(&mut self, ui: &Ui, open: bool) {
@@ -47,7 +48,6 @@ impl Plugin {
         if open && (t >= self.next_bank || !self.running) {
             self.next_bank = t + 1000;
             let read = host.bank().map_or(Err(Err(0)), |bank| bank.read());
-            // Log transitions only, without the player's balance.
             let status = Some(read.map(|total| total > story::MAX_BANK));
             if self.bank_status != status {
                 self.bank_status = status;
@@ -59,6 +59,7 @@ impl Plugin {
             let _ = self.runtime.tx.send(Command::Bank(read.ok()));
         }
     }
+
     pub(super) unsafe fn close(&mut self, ui: Option<&Ui>) {
         self.running = false;
         self.closing = true;
@@ -71,11 +72,12 @@ impl Plugin {
 
     unsafe fn release_overlay(&mut self, ui: &Ui) {
         if let Some(claim) = ui.claim {
-            let status = claim(ui.ctx, self.tile, 0, c"Pump & Dump".as_ptr());
+            let status = claim(ui.ctx, self.tile, 0, APP_LABEL.as_ptr());
             diag!("phone.close requested claim={status}");
             self.release_pending = false;
         }
     }
+
     pub(super) unsafe fn tick(&mut self, ui: &Ui) {
         let host = self.host as *const c_void;
         if self.tile == 0 {
@@ -85,7 +87,7 @@ impl Plugin {
             }
             self.retry = now() + 2000;
             if self.logo == 0 {
-                self.logo = ui.image(c"pumpdump_icon", 64, 64, &icon::rgba());
+                self.logo = ui.image(ICON_NAME, 64, 64, &icon::rgba());
             }
             if self.logo == 0 {
                 diag!("phone.icon unavailable");
@@ -94,14 +96,14 @@ impl Plugin {
             let mut id = 0;
             let code = ui.add.unwrap()(
                 ui.ctx,
-                c"pumpdump".as_ptr(),
-                c"Pump & Dump".as_ptr(),
+                APP_ID.as_ptr(),
+                APP_LABEL.as_ptr(),
                 self.logo,
                 &mut id,
             );
             diag!("phone.tile status={code} id={id}");
             if code == 0 || code == 7 {
-                self.tile = id
+                self.tile = id;
             }
             return;
         }
@@ -130,7 +132,7 @@ impl Plugin {
         let mut open = 0;
         if ui.open.unwrap()(ui.ctx, &mut open) != 0 || open == 0 {
             if self.running {
-                self.close(Some(ui))
+                self.close(Some(ui));
             }
             return;
         }
@@ -157,7 +159,7 @@ impl Plugin {
             self.current = 0;
             *self.runtime.slot.lock().unwrap() = None;
             if let Some(claim) = ui.claim {
-                claim(ui.ctx, self.tile, 1, c"Pump & Dump".as_ptr());
+                claim(ui.ctx, self.tile, 1, APP_LABEL.as_ptr());
             }
             let _ = self.runtime.tx.send(Command::Open);
         }
@@ -165,6 +167,11 @@ impl Plugin {
             .runtime
             .editing
             .load(std::sync::atomic::Ordering::Relaxed);
+        let searching = self
+            .runtime
+            .searching
+            .load(std::sync::atomic::Ordering::Relaxed);
+
         let numbers = std::array::from_fn::<_, 11, _>(|i| {
             foreground
                 && editing
@@ -185,14 +192,42 @@ impl Plugin {
             None
         };
         self.number_keys = numbers;
+
+        let alphas = std::array::from_fn::<_, 27, _>(|i| {
+            foreground
+                && searching
+                && if i == 26 {
+                    GetAsyncKeyState(VK_BACK as i32) < 0
+                } else {
+                    GetAsyncKeyState(VK_A as i32 + i as i32) < 0
+                }
+        });
+        let alpha = if self.input.focused && foreground && searching {
+            alphas
+                .iter()
+                .enumerate()
+                .find(|(i, on)| **on && !self.alpha_keys[*i])
+                .map(|(i, _)| if i == 26 { VK_BACK } else { VK_A + i as u16 })
+        } else {
+            None
+        };
+        self.alpha_keys = alphas;
+
+        // While typing a search query on keyboard, allow 'R' as a letter instead of Back.
+        let mut effective_pressed = pressed;
+        if searching && alpha == Some(VK_R) {
+            effective_pressed[5] = false;
+        }
+
         let time = now();
-        let key = self.input.sample(time, foreground, pressed);
+        let key = self.input.sample(time, foreground, effective_pressed);
         if self.input.force_close(time) {
             diag!("phone.close held_back");
             self.close(Some(ui));
             return;
         }
-        if let Some(key) = key.or(digit.filter(|_| !pressed[5])) {
+        let extra = alpha.or(digit);
+        if let Some(key) = key.or(extra.filter(|_| !effective_pressed[5])) {
             let _ = self.runtime.tx.send(Command::Key(key));
         }
         let output = self.runtime.slot.lock().unwrap().take();

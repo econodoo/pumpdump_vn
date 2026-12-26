@@ -1,1 +1,1 @@
-pub(crate) mod vise;
+pub mod vise;

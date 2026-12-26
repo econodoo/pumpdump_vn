@@ -1,7 +1,5 @@
 use crate::app::App;
 use crate::ui::{theme::*, View};
-use crate::Feed;
-
 use std::ptr::null_mut;
 use windows_sys::Win32::Graphics::GdiPlus::*;
 
@@ -10,7 +8,7 @@ impl View {
         self.fill(21., 642., 318., 64., 32., 0x303034);
         self.fill(22., 643., 316., 62., 31., 0x141416);
         let graphics = self.graphics;
-        for (i, label) in ["Coins", "Portfolio", "Profile", "Wallet"]
+        for (i, label) in ["Market", "Portfolio", "Activity", "Wallet"]
             .into_iter()
             .enumerate()
         {
@@ -26,31 +24,31 @@ impl View {
                 GdipSetPenLineJoin(pen, LineJoinRound);
                 match i {
                     0 => {
-                        let mut state = 0;
-                        GdipSaveGraphics(graphics, &mut state);
-                        GdipTranslateWorldTransform(graphics, x, 664., MatrixOrderPrepend);
-                        GdipRotateWorldTransform(graphics, -43., MatrixOrderPrepend);
-                        GdipDrawArc(graphics, pen, -12., -6., 12., 12., 90., 180.);
-                        GdipDrawArc(graphics, pen, 0., -6., 12., 12., -90., 180.);
-                        GdipDrawLine(graphics, pen, -6., -6., 6., -6.);
-                        GdipDrawLine(graphics, pen, -6., 6., 6., 6.);
-                        GdipDrawLine(graphics, pen, 0., -6., 0., 6.);
-                        GdipRestoreGraphics(graphics, state);
+                        // Stock chart trend icon for Market
+                        GdipDrawLine(graphics, pen, x - 11., 671., x - 4., 663.);
+                        GdipDrawLine(graphics, pen, x - 4., 663., x + 2., 667.);
+                        GdipDrawLine(graphics, pen, x + 2., 667., x + 11., 656.);
+                        GdipDrawLine(graphics, pen, x + 6., 656., x + 11., 656.);
+                        GdipDrawLine(graphics, pen, x + 11., 656., x + 11., 661.);
                     }
                     1 => {
+                        // Bar chart icon for Portfolio
                         for (n, h) in [9., 15., 20.].into_iter().enumerate() {
                             self.fill(x - 10. + n as f32 * 8., 674. - h, 5., h, 2., fg);
                         }
                     }
                     3 => {
+                        // Wallet icon
                         GdipDrawRectangle(graphics, pen, x - 10., 656., 20., 16.);
                         self.fill(x + 2., 661., 10., 7., 3., fg);
                         self.fill(x + 4., 663., 3., 3., 1., BLACK);
                         GdipDrawLine(graphics, pen, x - 9., 659., x + 9., 659.);
                     }
                     _ => {
-                        GdipDrawEllipse(graphics, pen, x - 5., 653., 10., 10.);
-                        GdipDrawArc(graphics, pen, x - 10., 666., 20., 12., 180., 180.);
+                        // Activity / history clock icon
+                        GdipDrawEllipse(graphics, pen, x - 9., 654., 18., 18.);
+                        GdipDrawLine(graphics, pen, x, 663., x, 658.);
+                        GdipDrawLine(graphics, pen, x, 663., x + 5., 665.);
                     }
                 }
                 GdipDeletePen(pen);
@@ -68,121 +66,57 @@ impl View {
         }
     }
 
-    pub(in crate::ui) fn loading(&self, feed: &Feed, time: u64) {
-        if feed.listing().list_failed {
-            self.fill(147., 243., 66., 66., 33., 0x321d26);
-            self.label("!", 147., 249., 66., 31., RED, true, 1);
-            let failure = if feed.rate_failed {
-                "Connection unavailable"
-            } else {
-                "Market unavailable"
-            };
-            self.label(failure, 10., 323., 340., 21., WHITE, true, 1);
-            self.label(
-                "Check your connection or service access.",
-                8.,
-                367.,
-                344.,
-                META_SIZE,
-                MUTED,
-                false,
-                1,
-            );
-            self.label(
-                "Your wallet is saved locally.",
-                8.,
-                392.,
-                344.,
-                META_SIZE,
-                MUTED,
-                false,
-                1,
-            );
-            let retry = feed.listing().retry_at.saturating_sub(time).div_ceil(1000);
-            self.label(
-                format!("Retry in {retry}s"),
-                10.,
-                447.,
-                340.,
-                16.,
-                MINT,
-                true,
-                1,
-            );
-            return;
-        }
-
-        for i in 0..5 {
-            let y = 146. + i as f32 * 87.;
-            let shade = 31 + (10. * (time as f64 / 235. - i as f64 * 0.76).sin()) as i32;
-            let rgb = 0x010101 * shade as u32 + 0x000103;
-            self.fill(18., y, 54., 54., 15., rgb);
-            self.fill(86., y + 6., 115. - (i % 3) as f32 * 17., 16., 7., rgb);
-            self.fill(86., y + 36., 62., 11., 5., rgb);
-            self.fill(259., y + 7., 81., 18., 8., rgb);
-            self.fill(282., y + 36., 58., 14., 6., rgb);
-        }
-    }
-
     pub(in crate::ui) fn status(&self, app: &App, time: u64) {
-        let feed = &app.feed;
         let info = if app.editor.is_some() {
-            "Apply amount to review transfer"
+            "Apply USD amount to review transfer"
+        } else if app.search_editor.is_some() {
+            "Type A-Z or ↑↓ letter, → add, ← del"
         } else if app.locked && time < app.until {
             &app.notice
         } else if app.locked {
             "Story account unavailable"
-        } else if feed.order.is_some() || feed.result.is_some() {
-            "Order pending…"
         } else if time < app.until {
             &app.notice
         } else if app.unsaved {
             "Settings in memory only"
-        } else if app.detail && feed.dead.contains(&feed.focus) {
-            "Back  ·  Return to list"
-        } else if app.detail && feed.quote_failed {
-            "Price unavailable · retrying"
-        } else if feed.rate_failed {
-            "SOL/USD offline · trades paused"
         } else if !app.detail && app.tab == 2 {
             if app.profile_row == 0 {
                 "Select  ·  Switch section"
             } else if app.presets {
                 "Select  ·  Change value"
             } else {
-                "↑ ↓   Trade history"
+                "↑ ↓   Scroll trade history"
             }
         } else if !app.detail && app.tab == 3 {
-            match app.profile_row {
-                0 => "↓  Choose amount    ·    Space / Y  Exact $",
-                1 if app.exact.is_some() => "↓  Review transfer    ·    Space / Y  Use %",
-                1 => "↓  Review transfer    ·    Space / Y  Exact $",
-                _ if app.exchange_quote().is_none() => "↑  Change amount",
-                _ if app.deposit => "Confirm to pay from BuckMe",
-                _ => "Confirm to send funds to BuckMe",
+            if app.wallet_history_view {
+                "↑ ↓  Scroll  ·  Tab / Select  Back to Transfer"
+            } else {
+                match app.profile_row {
+                    0 => "Select / Tab  View transaction history",
+                    1 => "Select  Switch direction  ·  Space / Y  Exact $",
+                    2 if app.exact.is_some() => "↓  Confirm  ·  Space / Y  Use %",
+                    2 => "↓  Confirm  ·  Space / Y  Exact $",
+                    _ if app.exchange_quote().is_none() => "↑  Adjust amount",
+                    _ if app.deposit => "Confirm to deposit from BuckMe",
+                    _ => "Confirm to withdraw to BuckMe",
+                }
             }
         } else if app.detail {
             if app.mode_focus {
                 if app.percent() {
-                    "Select to switch both orders to SOL"
+                    "Select to switch orders to Share count"
                 } else {
-                    "Select to switch both orders to %"
+                    "Select to switch orders to %"
                 }
             } else {
-                "↑ ↓  Size    ·    ← →  Side    ·    Space / Y  SOL / %"
+                "↑ ↓  Size  ·  ← →  Side  ·  Space / Y  Sh / %"
             }
         } else if app.tab == 1 {
-            "Open a position to sell"
-        } else if feed.listing().list_failed {
-            "Market unavailable · retrying"
-        } else if feed.listing().list_at == 0 {
-            "Updating quotes…"
-        } else if feed.section == 0 {
-            "Space / Y   Sort     ·     Tab / RB   Market"
+            "Select a holding to view or sell"
         } else {
-            "Tab   ·   LB / RB     Switch market"
+            "Space / Y  Search  ·  Tab / RB  Sector"
         };
-        let alert = feed.rate_failed || feed.quote_failed || app.locked || app.unsaved;
+        let alert = app.locked || app.unsaved;
         self.label(
             info,
             7.,
@@ -194,18 +128,13 @@ impl View {
             1,
         );
         let hint = if app.editor.is_some() {
-            "Shift / A  Apply    ·    R / B  Cancel"
+            "Shift / A  Apply  ·  R / B  Cancel"
+        } else if app.search_editor.is_some() {
+            "Shift / A  Done  ·  R / B  Clear"
         } else if app.detail {
-            "Shift / A Select   ·   R / B Back (hold to exit)"
-        } else if app.tab == 3 {
-            match app.profile_row {
-                0 => "Shift / A  Switch direction    ·    R / B  Close",
-                1 if app.exact.is_some() => "Shift / A  Edit amount    ·    R / B  Close",
-                1 => "Shift / A  Change %    ·    R / B  Close",
-                _ => "Shift / A  Confirm    ·    R / B  Close",
-            }
+            "Shift / A  Order  ·  R / B  Back (hold exit)"
         } else {
-            "← → Tabs   ·   Shift / A Select   ·   R / B Close"
+            "← → Tabs  ·  Shift / A Select  ·  R / B Close"
         };
         self.label(hint, 7., 615., 346., META_SIZE, MUTED, false, 1);
     }

@@ -1,26 +1,29 @@
-# Pump & Dump changelog
+# Changelog
 
-## [0.7.2](https://github.com/cursssed/PumpDump/releases/tag/v0.7.2)
+All notable changes to **VN Stocks 🇻🇳** for GTA VI are documented in this file.
 
-### Fixed
+## [0.1.0] - 2026-12-26
 
-- Fixed SOL purchases failing with "BuckMe unavailable" when the combined bank balance exceeds $999,999,999.
-- BuckMe balances above the limit can now be spent, while the $999,999,999 per-transaction limit and withdrawal restrictions remain in place.
-- Improved BuckMe error logging to include the reason for balance read failures without exposing the player's balance.
+### Added
 
-## [0.7.1](https://github.com/cursssed/PumpDump/releases/tag/v0.7.1)
+- **VN Stocks 🇻🇳** standalone GTA VI in-game phone application forked from [Pump & Dump](https://github.com/cursssed/PumpDump) with distinct app ID (`vnstocks`), phone icon (crimson & gold star with trend badge), VISE story save key (`vnstocks.ledger.v1`), snapshot envelope (`VNS2` / `VNST`), storage directory (`%LOCALAPPDATA%\VNStocks`), and plugin binary (`VNStocks.asi`) so it runs alongside Pump & Dump without conflicts.
+- **Offline VN30 Market Provider (`src/providers/vn30.rs`)**:
+  - 25 verified VN30 constituent stocks from HOSE as of **December 25, 2026**: `VIC`, `VHM`, `VCB`, `CTG`, `BID`, `TCB`, `VPB`, `MBB`, `VPL`, `GAS`, `MCH`, `HPG`, `HDB`, `STB`, `VNM`, `ACB`, `VJC`, `GVR`, `MWG`, `LPB`, `BSR`, `FPT`, `MSN`, `SHB`, `VIB`.
+  - Verified closing prices in VND (cross-checked against VNDirect Finfo API and CafeF PriceHistory for `2026-12-25`), official company names, sectors, currency (`VND`), and reference close changes.
+  - Strict missing-price protection: any stock without a verified positive closing price is marked unavailable for trading.
+  - Modular `StockProvider` trait architecture ready for future live market providers without external API calls during v0.1 gameplay.
+- **Exact Integer VND Accounting & BuckMe Integration**:
+  - Preserved Pump & Dump's VISE BuckMe wallet integration (including VISE 0.9.5 split-balance fallback and story-generation safety checks).
+  - Configurable simulation exchange rate (`vndPerUsd` in `settings.json`, default `1 BuckMe USD = 1,000 VND` so prices display cleanly as `$47.10` for `47,100 VND`).
+  - Exact integer VND cash and whole-share math prevents money creation via rounding errors.
+  - Per-story save isolation with authenticated `XChaCha20-Poly1305` envelopes and external `.vns` snapshots.
+- **In-Game Phone Interface (VISE GameUI + GDI+ 360×720)**:
+  - **Market**: All 25 VN30 stocks in VND, sector filter (`Tab` / `RB` / `LB`), ticker/name search (`Space` / `Y`), and clear `Market closed · 2026-12-25` indicator.
+  - **Stock Details**: Company name, ticker, sector, verified closing price in VND, reference vs close chart, open position summary, and Buy / Sell controls (Shares or %).
+  - **Portfolio**: Available cash (VND), shares owned per position, total portfolio value, and unrealized/realized P&L.
+  - **Activity**: Realized P&L in VND, win rate, trade history, and quick order presets.
+  - **Wallet**: Deposit from BuckMe, withdraw to BuckMe, exact USD editor, and BuckMe deposit/withdrawal transaction history.
 
-- Expanded Stocks from 10 to 25 companies. SOL is now available through Wallet only. Existing SOL positions remain sellable.
-- Switch both Buy and Sell between SOL and percentages. Each side remembers its size in each mode. SOL presets now go up to 1,000,000.
-- Back takes priority over other buttons. Hold Back for one second to exit from any screen.
-- Phone controls unlock after 300 ms even if the game delays restoring the screen.
-- Wallet now shows how to move from choosing an amount to confirming Buy SOL or Withdraw. Navigation hints stay visible during notifications.
+### Removed
 
-## [0.7.0](https://github.com/cursssed/PumpDump/releases/tag/v0.7.0)
-
-### Fixed
-
-- Added an XInput fallback for phone navigation when the game misses controller input under Wine or Proton.
-- Fixed BuckMe-to-SOL purchases when the displayed balance spans two bank entries. The plugin uses the VISE debit transaction when available and retains support for VISE 0.9.5.
-
-Thanks to [@kgbcupcake](https://github.com/kgbcupcake) for reporting both issues, sharing the original patch and providing Proton test results in [#1](https://github.com/cursssed/PumpDump/issues/1). The [initial adaptation](https://github.com/cursssed/PumpDump/commit/1816110) adds input deduplication and checks debit failures before falling back.
+- Removed cryptocurrency, memecoin, Solana xStocks, and external HTTP price-fetching screens/modules from this fork.

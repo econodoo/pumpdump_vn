@@ -1,4 +1,4 @@
-// Standalone black-box driver; links no Pump & Dump code.
+// Standalone black-box VISE test host for VNStocks.asi (Windows x64).
 use std::{
     ffi::CStr,
     mem::transmute,
@@ -31,6 +31,7 @@ static BANK: AtomicUsize = AtomicUsize::new(1_000);
 static SAVE_READS: AtomicUsize = AtomicUsize::new(0);
 static BANK_READS: AtomicUsize = AtomicUsize::new(0);
 const GENERATION: u64 = 1;
+
 unsafe extern "C" fn save_get(
     _: usize,
     name: *const i8,
@@ -40,7 +41,7 @@ unsafe extern "C" fn save_get(
     len: *mut u32,
     present: *mut i32,
 ) -> i32 {
-    assert_eq!(CStr::from_ptr(name), c"pumpdump.ledger.v1");
+    assert_eq!(CStr::from_ptr(name), c"vnstocks.ledger.v1");
     let bytes = SAVE.lock().unwrap();
     SAVE_READS.fetch_add(1, SeqCst);
     *generation = GENERATION;
@@ -61,7 +62,7 @@ unsafe extern "C" fn save_set(
     data: *const u8,
     len: u32,
 ) -> i32 {
-    assert_eq!(CStr::from_ptr(name), c"pumpdump.ledger.v1");
+    assert_eq!(CStr::from_ptr(name), c"vnstocks.ledger.v1");
     if generation != GENERATION || len > 4096 {
         return 2;
     }
@@ -81,8 +82,12 @@ extern "C" fn unreg(_: usize, _: u64) -> i32 {
     TICK.store(0, SeqCst);
     0
 }
-unsafe extern "C" fn add(_: usize, _: *const u8, label: *const i8, key: u64, id: *mut u32) -> i32 {
-    assert_eq!(CStr::from_ptr(label).to_bytes(), b"Pump & Dump");
+unsafe extern "C" fn add(_: usize, id_str: *const i8, label: *const i8, key: u64, id: *mut u32) -> i32 {
+    assert_eq!(CStr::from_ptr(id_str), c"vnstocks");
+    assert_eq!(
+        CStr::from_ptr(label).to_bytes(),
+        "VN Stocks \u{1F1FB}\u{1F1F3}".as_bytes()
+    );
     assert_eq!(key, 88);
     *id = 67;
     7
@@ -134,7 +139,6 @@ unsafe extern "C" fn invoke(_: usize, h: u64, call: *mut u64) -> i32 {
     let out = call.add(34);
     *call.add(1) = 4;
     *out = match h {
-        // VISE returns the amount credited, but the new balance on debit.
         0x5649534542414E4B => {
             BANK_READS.fetch_add(1, SeqCst);
             BANK.load(SeqCst) as u64
@@ -159,7 +163,6 @@ unsafe extern "C" fn invoke(_: usize, h: u64, call: *mut u64) -> i32 {
         0xC9C4698B309482AE | 0x6DEF2C9A2589560C => 8,
         0xD1F0E9882BD42914 => 1,
         0x1C97BB4B57671734 => 6,
-        // Simulate a visible swap with stale HUD readback for the whole session.
         0x05DB53CE80F94EE6 => 5,
         0x8322B5196D98C143 => {
             TARGET.store(*args.add(3) as usize, SeqCst);
@@ -217,7 +220,6 @@ fn main() {
         let tick: unsafe extern "C" fn(usize, f64) = transmute(TICK.load(SeqCst));
         for i in 0..390 {
             FRAME.store(i, SeqCst);
-            // Lose GameUI during the second visit with the phone still open.
             if i == 325 || i == 330 {
                 ui[1] = usize::from(i == 330);
                 set(ui.as_ptr());
@@ -237,11 +239,11 @@ fn main() {
         assert_eq!(BANK.load(SeqCst), 1_000, "unexpected transfer");
         stop(host.as_ptr());
         assert_eq!(TICK.load(SeqCst), 0);
-        let log = dir.join("PumpDump/PumpDump.log");
+        let log = dir.join("VNStocks/VNStocks.log");
         let text = std::fs::read_to_string(log).unwrap();
         assert!(text.contains("session.start") && text.contains("paint.summary"));
         println!(
-            "PASS {path}: tile, {} uploads, {} draws, reopen, GameUI recovery, stock screen restored, log mode checked",
+            "PASS {path}: tile, {} uploads, {} draws, reopen, GameUI recovery, log mode checked",
             UPLOADS.load(SeqCst),
             DRAWS.load(SeqCst)
         );

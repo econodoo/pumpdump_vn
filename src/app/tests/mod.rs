@@ -1,13 +1,13 @@
-use serde_json::Value;
-use std::fs;
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    VK_DOWN, VK_LEFT, VK_PRIOR, VK_R, VK_RETURN, VK_RIGHT, VK_SPACE, VK_TAB, VK_UP,
-};
-
-use super::*;
+use crate::keys::*;
 use crate::platform::vise::story::{Bridge, Outcome};
+use crate::providers::vn30::{OfflineVn30Provider, VnStock, CURRENCY, PRICE_DATE};
+use crate::providers::Market;
+use std::fs;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::Duration;
+
+use super::*;
 
 struct Fixture(PathBuf);
 
@@ -15,7 +15,7 @@ impl Fixture {
     fn new() -> Self {
         static NEXT_FIXTURE: AtomicU32 = AtomicU32::new(0);
         let dir = std::env::temp_dir().join(format!(
-            "pumpdump-test-{}-{}-{}",
+            "vnstocks-test-{}-{}-{}",
             std::process::id(),
             now(),
             NEXT_FIXTURE.fetch_add(1, Ordering::Relaxed)

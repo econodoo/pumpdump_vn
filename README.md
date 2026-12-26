@@ -1,181 +1,117 @@
+# VN Stocks 🇻🇳 for GTA VI
 
-<p align="center">
-<img src="docs/images/icon.png" width="140" alt="Pump & Dump" />
-</p>
+**VN Stocks 🇻🇳** is an offline Vietnamese stock trading application for the GTA VI in-game phone, built in Rust as a standalone VISE GameUI plugin (`VNStocks.asi`) based on the open-source [Pump & Dump](https://github.com/cursssed/PumpDump) project.
 
-<h1 align="center">Pump & Dump</h1>
-
-<p align="center">
-<b>A memecoin trading terminal in-game phone.</b><br>
-Live market quotes. Fake money. Real adrenaline.<br>
-No Solana wallet. No API keys.
-</p>
-
-<p align="center">
-<a href="https://github.com/cursssed/PumpDump/releases/latest/download/PumpDump.asi"><img src="https://img.shields.io/badge/Download_PumpDump.asi-22C55E?style=for-the-badge&logo=windows&logoColor=white" alt="Download PumpDump.asi"/></a>
-<a href="#installation"><img src="https://img.shields.io/badge/How_to_install-1c1c1f?style=for-the-badge" alt="How to install"/></a>
-</p>
-
-<p align="center">
-<a href="https://github.com/cursssed/PumpDump/releases/latest"><img src="https://img.shields.io/github/v/release/cursssed/PumpDump?style=flat-square&color=1c1c1f&label=version" alt="Version"/></a>
-<a href="https://github.com/cursssed/PumpDump/releases"><img src="https://img.shields.io/github/downloads/cursssed/PumpDump/total?style=flat-square&color=1c1c1f&label=downloads" alt="Downloads"/></a>
-<a href="https://github.com/cursssed/PumpDump/stargazers"><img src="https://img.shields.io/github/stars/cursssed/PumpDump?style=flat-square&color=1c1c1f&label=stars" alt="Stars"/></a>
-<img src="https://img.shields.io/badge/platform-Windows_x64-1c1c1f?style=flat-square" alt="Platform"/>
-<img src="https://img.shields.io/badge/built_with-Rust-1c1c1f?style=flat-square&logo=rust" alt="Rust"/>
-</p>
-
-<p align="center">
-  <a href="#installation">Install</a> ·
-  <a href="#first-trade-and-controls">Controls</a> ·
-  <a href="#story-saves-and-backups">Backups</a> ·
-  <a href="#troubleshooting">Troubleshooting</a> ·
-  <a href="#network-requests">Privacy</a>
-</p>
-
-<img src="docs/images/banner.png" width="100%" alt="Pump &amp; Dump on the in-game phone, showing markets, a price chart, Wallet and Portfolio">
-
-> [!NOTE]
-> **Network access** · While the app is open, it requests prices, charts and icons from [public services](#network-requests). Your balances, orders, trade history and saves stay local.
-
-## Installation
-
-**Windows x64** · **Story Mode** · [VODKA](https://github.com/skuza-oss/vodka)  · [VISE](https://github.com/letilav0/VISE/releases) with GameUI
-
-1. Close the game and [back up your saves](#story-saves-and-backups).
-2. If you need VISE, extract the Runner Bundle and run `Install-VISE.cmd`. Select **Install / Update VISE** and choose the folder containing the `vodka.exe` you launch. You can choose **None** for the trainer.
-3. [Download **PumpDump.asi**](https://github.com/cursssed/PumpDump/releases/latest/download/PumpDump.asi) and place it in the `plugins` folder next to `vodka.exe`. When updating, replace the previous file and remove duplicate copies of Pump & Dump from `mods` or `plugins`.
-4. Start Story Mode, open your phone and select the green-and-white **Pump & Dump** capsule.
-
-## First trade and controls
-
-**1 · Fund your wallet**<br>
-From **Coins**, press **←** to open **Wallet**. With **BuckMe → SOL** selected, press **↓** and use **Shift / A / Cross** to cycle through percentages. Press **↓** again to highlight **Buy SOL**. For an exact amount, press **Space / Y / Triangle**, enter the amount and apply it. Confirm **Buy SOL** to pay from BuckMe.
-
-**2 · Open a position**<br>
-Press **→** to return to **Coins**. Open an asset, choose **Buy** with **← →**, set the amount with **↑ ↓** and confirm. The order uses a fresh quote after a short delay. Prices can move before it fills.
-
-Select the square **SOL / %** button to the left of **Buy**, or press **Space / Y / Triangle** to switch both buttons. A percentage uses available SOL for buys and held tokens for sells. A SOL sale targets the amount you receive after fees and price impact. If the latest quote cannot cover it, the sale is cancelled.
-
-**3 · Take profit or cut a loss**<br>
-Open a holding in **Portfolio**, choose **Sell** and select a size. Review realized P&L in **Profile**. To cash out, reverse the direction in **Wallet** and confirm the transfer to BuckMe.
-
-| Action | Keyboard | Xbox / PlayStation |
-| --- | :---: | :---: |
-| Navigate | Arrow keys | D-pad |
-| Confirm | Shift or Enter | A / Cross |
-| Back | R | B / Circle |
-| Exit from any screen | Hold R for 1 second | Hold B / Circle for 1 second |
-| Next market | Tab | RB / R1 |
-| Previous market | — | LB / L1 |
-| Change memecoin ranking or edit a Wallet amount | Space | Y / Triangle |
-
-<details>
-<summary><b>Exact amounts, quick orders and pending trades</b></summary>
-
-- **Wallet** · Type a whole dollar amount or move between digits with ← → and adjust them with ↑ ↓. Back cancels editing. Press Space or Y / Triangle again outside the editor to return to percentages.
-- **Profile** · Select the top switch to move between **Trade history** and **Quick orders**. Set separate Buy and Sell sizes from 0.01 to 1,000,000 SOL or 10% to 100%. Switch modes with Space or Y / Triangle.
-- **Orders** · Each fill includes a 0.3% fee. Low liquidity can worsen your price. Leaving a chart keeps an order active. Closing the app cancels unfilled orders.
-- **SOL** · Use **Wallet** to exchange BuckMe and SOL. Existing SOL positions can still be sold from **Portfolio**.
-
-</details>
-
-## Inside the app
-
-### Markets
-
-<img src="docs/images/coins.png" width="100%" alt="Market tabs and memecoin rankings">
-
-Browse Pump.fun and PumpSwap tokens, major crypto and tokenized stocks. Switch between **Trending**, **Movers**, **New** and **Most holders**.
-
-### Trading
-
-<img src="docs/images/trade.png" width="100%" alt="Price chart and open position">
-
-Follow five-minute price history and see your open position change in USD. Tokenized stock prices can differ from the underlying shares.
-
-### Wallet
-
-<img src="docs/images/wallet.png" width="100%" alt="BuckMe and SOL exchange">
-
-Check the SOL rate, exchange BuckMe and get a receipt when you withdraw.
-
-### Profile
-
-<img src="docs/images/profile.png" width="100%" alt="Profile with profit and loss history">
-
-Track realized P&L in SOL, win rate and your last 500 fills.
-
-## Story saves and backups
-
-> [!IMPORTANT]
-> **Save your game after trading.** Loading an older story save restores its SOL, positions and trade history. Prices refresh when you reopen the app. Quick order presets are shared across saves.
-
-Back up your story saves together with **`wallet.key`** and the **`snapshots`** folder, if present, in `%LOCALAPPDATA%\PumpDump`. The key is created when you first save account data. Keep it private. Losing it can make the account unrecoverable.
-
-<details>
-<summary><b>Moving to another PC or a Wine / Proton prefix</b></summary>
-
-Copy the key and snapshots to the same location in the destination Windows profile or game prefix. Back up any existing key before replacing it.
-
-For saves from 0.6.0, load each one under the original Windows account with the updated mod, complete a trade or exchange and save to a new slot before moving it.
-
-</details>
-
-## Troubleshooting
-
-| Problem | Try this |
-| --- | --- |
-| Missing phone icon | Press ↓ on the last row to check the next page. Check for `loaded plugin 'PumpDump.asi'` in `vise.log` next to `vodka.exe`. If missing, verify the runner folder and VISE plugin path. |
-| Missing or outdated `vise.log` | Check that VISE is installed beside the runner. In `Program Files`, try launching VODKA once as administrator to check for a permissions issue. For everyday use, allow your account to write to the log. |
-| Offline, stale prices or missing history | Check your connection and leave the chart open for another attempt. New pools may have little history. **Last known** marks a stale quote. |
-| Story account unavailable | Wait for Story Mode to load. If the account stays locked, restore the matching key and snapshots before reloading the save. |
-| BuckMe transfer declined | Check your balance and SOL rate. Reopen Wallet after the balance refreshes. If you cannot tell whether a transfer went through, reload a known good save before trying again. |
-
-### Reporting an issue
-
-[Open a bug report](https://github.com/cursssed/PumpDump/issues/new?template=bug_report.md) with the steps and time in UTC. Include the relevant lines from `PumpDump.log` or `PumpDump.previous.log` in `%LOCALAPPDATA%\PumpDump`. Remove personal details. Never attach keys, snapshots, profiles or game saves.
-
-## Network requests
-
-The app requests market data only while open. Providers can see your IP address, request times and the public token addresses you look up. Logs stay on your device.
-
-<details>
-<summary><b>View all external URLs</b></summary>
-
-| Purpose | URL |
-|---|---|
-| Trending and new pools | `https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?include=base_token` |
-| | `https://api.geckoterminal.com/api/v2/networks/solana/new_pools?include=base_token` |
-| Holder ranking | `https://api.jup.ag/tokens/v2/toptrending/24h?limit=100` |
-| Pool history | `https://api.geckoterminal.com/api/v2/networks/solana/pools/{pool}/ohlcv/minute?aggregate=5&limit=100&currency=usd&token=base` |
-| Crypto and SOL history | `https://api.kraken.com/0/public/OHLC?pair={pair}&interval=5&since={unix-seconds}` |
-| Token lists | `https://api.dexscreener.com/latest/dex/search?q=pumpfun` |
-| | `https://api.dexscreener.com/latest/dex/search?q=pumpswap` |
-| List fallbacks | `https://api.geckoterminal.com/api/v2/networks/solana/dexes/pump-fun/pools?include=base_token` |
-| | `https://api.geckoterminal.com/api/v2/networks/solana/dexes/pumpswap/pools?include=base_token` |
-| Crypto list | `https://api.kraken.com/0/public/Ticker?pair=XBTUSD,ETHUSD,XRPUSD,ADAUSD,AVAXUSD,LINKUSD,DOTUSD,LTCUSD` |
-| Crypto quote | `https://api.kraken.com/0/public/Ticker?pair={pair}` (one pair from the list above or SOLUSD for existing positions) |
-| Stocks list | `https://api.dexscreener.com/tokens/v1/solana/{comma-separated-mints}` |
-| Stock logo | `https://cdn.prod.website-files.com/655f3efc4be468487052e35a/{image-id}_{ticker}.png` |
-| Token quote | `https://api.dexscreener.com/tokens/v1/solana/{mint}` |
-| Quote fallback | `https://api.geckoterminal.com/api/v2/networks/solana/tokens/{mint}/pools?include=base_token` |
-| SOL/USD | `https://api.coinbase.com/v2/prices/SOL-USD/spot` |
-| Rate fallbacks | `https://api.kraken.com/0/public/Ticker?pair=SOLUSD` |
-| | `https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd` |
-| Token icon | `https://cdn.dexscreener.com/tokens/solana/{mint}.png?format=png` |
-| Optional icon redirect | `https://cdn.dexscreener.com/cms/images/{image-id}?width=64&height=64&quality=90&format=png` |
-
-The [stock catalog](src/providers/catalog.rs) lists individual token addresses and logo paths. The final row is an example of a token icon redirect. Its image ID and query parameters can vary.
-
-</details>
-
-## Credits
-
-Thanks to [@kgbcupcake](https://github.com/kgbcupcake) for the [Proton controller and BuckMe fixes](https://github.com/cursssed/PumpDump/issues/1), and to [VISE](https://github.com/letilav0/VISE), [Phone Kit](https://github.com/dazacode/phone-kit), vise-trailer and Palmshift for the phone integration and research.
-
-[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE) · [Phone Kit](PHONE-KIT-LICENSE) · [VISE](VISE-LICENSE) · [VODKA](VODKA-LICENSE)
+- **25 verified VN30 blue-chip stocks** from the Ho Chi Minh City Stock Exchange (HOSE) as of **December 25, 2026**
+- **100% offline in v0.1** — zero external API calls during gameplay; constant verified closing prices with a clear **Market closed · 2026-12-25** indicator
+- **BuckMe integration** — transfer fictional in-game BuckMe USD into VND at a simplified, easy-to-read simulation rate (default **`1 BuckMe USD = 1,000 VND`**, so e.g. `47,100 VND = $47.10` and `44,200 VND = $44.20`, matching standard HOSE board pricing in thousands of VND)
+- **Zero conflict with Pump & Dump** — separate app ID (`vnstocks`), crimson-and-gold Vietnam phone icon, separate VISE story save key (`vnstocks.ledger.v1`), separate storage directory (`%LOCALAPPDATA%\VNStocks`), and separate binary (`VNStocks.asi`)
 
 ---
 
-portwatch verif: 
-portwatch-verify-tlnpr11mnyml
+## Installation
+
+**Target platform:** Windows x64 · Story Mode · [VODKA](https://github.com/skuza-oss/vodka) · [VISE](https://github.com/letilav0/VISE/releases) 0.9.5+ (with GameUI) · GTA VI profile `1.0.2.1`
+
+1. Close GTA VI and back up your story saves.
+2. Ensure **VISE 0.9.5** (or a compatible newer version with GameUI) is installed in the folder containing `vodka.exe`.
+3. Download **`VNStocks-v0.1.0-win64.zip`** (or **`VNStocks.asi`**) and verify its checksum against `SHA256SUMS.txt`.
+4. Extract **`VNStocks.asi`** into the `plugins` folder next to `vodka.exe` (e.g. `<VODKA>\plugins\VNStocks.asi`).
+   - **Do not delete or overwrite `PumpDump.asi`** if you also use Pump & Dump — both plugins can be installed side by side.
+5. Launch Story Mode, open Jason or Lucia's in-game phone, and select **VN Stocks 🇻🇳** (check the next app page if your home screen is full).
+
+---
+
+## Controls
+
+VN Stocks reuses the standard GTA VI phone navigation and controller inputs:
+
+| Action | Keyboard | Xbox / PlayStation |
+| --- | :---: | :---: |
+| Navigate tabs / lists / trade side | Arrow keys | D-pad |
+| Confirm / Open / Place order | Shift or Enter | A / Cross |
+| Back / Clear filter / Close | R | B / Circle |
+| Exit from any screen | Hold R (1s) | Hold B / Circle (1s) |
+| Cycle sector filter (Market) / Toggle Transfer & History (Wallet) | Tab | RB / R1 (LB / L1 reverse) |
+| Search stocks (Market) / Exact USD amount (Wallet) / Shares vs % (Details) | Space | Y / Triangle |
+| Type search query (when Search is open) | A–Z, Backspace | ↑ ↓ letter, → add, ← delete |
+| Type exact BuckMe USD (when Wallet editor is open) | 0–9, Backspace | ← → digit place, ↑ ↓ value |
+
+---
+
+## Screens
+
+1. **Market** — Browse all 25 verified VN30 stocks with VND closing prices, daily % change, sector filter (`Tab` / `RB`), search (`Space` / `Y`), and a **Closed · 2026-12-25** indicator.
+2. **Stock Details** — Full company name, ticker, sector, verified VND closing price, reference vs close chart, open position summary (if owned), and **Buy** / **Sell** buttons (switchable between whole share presets and % of cash/position).
+3. **Portfolio** — Total portfolio value (VND), available cash (VND), unrealized + realized P&L (VND), and shares owned per stock.
+4. **Activity** — Lifetime realized P&L in VND, win rate, stock trade history (last 500 fills), and quick order presets.
+5. **Wallet** — Configurable BuckMe simulation exchange rate (default `$1 = 1,000 VND`, so `1k VND = $1`), **Deposit from BuckMe** (`BuckMe → VND`), **Withdraw to BuckMe** (`VND → BuckMe`), exact whole-dollar editor, and **Transaction History** (last 200 deposits & withdrawals).
+
+---
+
+## Verified VN30 Stocks (Closing Prices — December 25, 2026)
+
+All 25 stocks below were verified as VN30 constituents (HOSE H2 2026 review, effective August 3, 2026) and their December 25, 2026 closing prices were cross-verified across **VNDirect Finfo API** and **CafeF PriceHistory**. Prices display in readable USD using `$1 = 1,000 VND` alongside the exact VND closing price.
+
+| Ticker | Company Name | Sector | Price ($1 = 1k VND) | Close (VND) | Day Change | Date |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| `VIC` | Vingroup Joint Stock Company | Real Estate | $236.80 | 236,800 VND | +0.34% | 2026-12-25 |
+| `VHM` | Vinhomes Joint Stock Company | Real Estate | $50.50 | 50,500 VND | +1.00% | 2026-12-25 |
+| `VCB` | Joint Stock Commercial Bank for Foreign Trade of Vietnam | Banks | $43.95 | 43,950 VND | -0.23% | 2026-12-25 |
+| `CTG` | Vietnam Joint Stock Commercial Bank for Industry and Trade | Banks | $28.40 | 28,400 VND | +2.16% | 2026-12-25 |
+| `BID` | Joint Stock Commercial Bank for Investment and Development of Vietnam | Banks | $23.00 | 23,000 VND | -0.22% | 2026-12-25 |
+| `TCB` | Vietnam Technological and Commercial Joint Stock Bank | Banks | $18.30 | 18,300 VND | -2.40% | 2026-12-25 |
+| `VPB` | Vietnam Prosperity Joint Stock Commercial Bank | Banks | $18.00 | 18,000 VND | -1.64% | 2026-12-25 |
+| `MBB` | Military Commercial Joint Stock Bank | Banks | $17.25 | 17,250 VND | +0.29% | 2026-12-25 |
+| `VPL` | Vinpearl Joint Stock Company | Travel & Leisure | $91.10 | 91,100 VND | -3.80% | 2026-12-25 |
+| `GAS` | PetroVietnam Gas Joint Stock Corporation | Utilities | $67.30 | 67,300 VND | -1.03% | 2026-12-25 |
+| `MCH` | Masan Consumer Corporation | Food & Beverage | $118.00 | 118,000 VND | -2.48% | 2026-12-25 |
+| `HPG` | Hoa Phat Group Joint Stock Company | Basic Resources | $18.35 | 18,350 VND | +0.27% | 2026-12-25 |
+| `HDB` | Ho Chi Minh City Development Joint Stock Commercial Bank | Banks | $20.20 | 20,200 VND | -0.25% | 2026-12-25 |
+| `STB` | Saigon Thuong Tin Commercial Joint Stock Bank | Banks | $68.00 | 68,000 VND | +3.03% | 2026-12-25 |
+| `VNM` | Vietnam Dairy Products Joint Stock Company | Food & Beverage | $53.20 | 53,200 VND | -1.30% | 2026-12-25 |
+| `ACB` | Asia Commercial Joint Stock Bank | Banks | $18.55 | 18,550 VND | +1.09% | 2026-12-25 |
+| `VJC` | VietJet Aviation Joint Stock Company | Travel & Leisure | $139.80 | 139,800 VND | +0.22% | 2026-12-25 |
+| `GVR` | Vietnam Rubber Group - Joint Stock Company | Chemicals | $25.10 | 25,100 VND | -0.20% | 2026-12-25 |
+| `MWG` | Mobile World Investment Corporation | Retail | $65.00 | 65,000 VND | +1.25% | 2026-12-25 |
+| `LPB` | Fortune Vietnam Joint Stock Commercial Bank | Banks | $31.80 | 31,800 VND | +0.63% | 2026-12-25 |
+| `BSR` | Binh Son Refining and Petrochemical Joint Stock Company | Oil & Gas | $18.90 | 18,900 VND | +1.34% | 2026-12-25 |
+| `FPT` | FPT Corporation | Technology | $47.10 | 47,100 VND | +3.52% | 2026-12-25 |
+| `MSN` | Masan Group Corporation | Food & Beverage | $61.10 | 61,100 VND | +0.99% | 2026-12-25 |
+| `SHB` | Saigon - Hanoi Commercial Joint Stock Bank | Banks | $10.20 | 10,200 VND | -0.97% | 2026-12-25 |
+| `VIB` | Vietnam International Commercial Joint Stock Bank | Banks | $12.95 | 12,950 VND | +2.37% | 2026-12-25 |
+
+---
+
+## Configuration & Story Saves
+
+- **Data directory:** `%LOCALAPPDATA%\VNStocks`
+- **Settings file:** `%LOCALAPPDATA%\VNStocks\settings.json`
+  - Edit `"vndPerUsd"` (valid range `100`–`1,000,000`, default `1000` so `1,000 VND = $1.00`, e.g. `44,200 VND = $44.20`) to customize the simulation BuckMe USD to VND exchange rate.
+- **Story save isolation:** Ledgers are bound to VISE story save generations under key `vnstocks.ledger.v1`, encrypted with a local `wallet.key` (`XChaCha20-Poly1305`, envelope `VNS2`), with large histories stored in `%LOCALAPPDATA%\VNStocks\snapshots\*.vns`. Back up `wallet.key` and `snapshots` alongside your GTA VI saves.
+- **Logs:** `%LOCALAPPDATA%\VNStocks\VNStocks.log`
+
+---
+
+## Building from Source
+
+```bash
+# Run cross-platform unit tests
+cargo test --release --lib
+
+# Build Windows x64 VNStocks.asi (requires x86_64-pc-windows-gnu target + MinGW-w64)
+bash build.sh release
+```
+
+The compiled plugin is written to `dist/VNStocks.asi` and `build/VNStocks.asi`.
+
+---
+
+## Credits & Licenses
+
+VN Stocks is forked from and built upon [Pump & Dump](https://github.com/cursssed/PumpDump) by Astolpho Sylvain (`cursssed`), licensed under the MIT License. All original notices and dependency licenses are preserved:
+
+- [LICENSE](LICENSE) (MIT — Pump & Dump & VN Stocks)
+- [PHONE-KIT-LICENSE](PHONE-KIT-LICENSE) (MIT — Phone Kit by `dazacode`)
+- [VISE-LICENSE](VISE-LICENSE) (MIT — VISE by `letilav0`)
+- [VODKA-LICENSE](VODKA-LICENSE) (GPL-3.0 — VODKA)

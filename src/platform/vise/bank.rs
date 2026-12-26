@@ -1,11 +1,10 @@
 //! BuckMe access on the VISE script tick. Never retry a failed transaction as a raw debit.
-use super::StoryHost;
-use super::{
-    handset::Natives,
-    story::{settled, MAX_BANK, MAX_TOTAL},
-};
+use super::story::{settled, MAX_BANK, MAX_TOTAL};
+#[cfg(windows)]
+use super::{handset::Natives, StoryHost};
 
 const BALANCE: u64 = 0x5649534542414E4B;
+#[cfg_attr(not(windows), allow(dead_code))]
 const ROOM: u64 = 0x56495345424B524D;
 const CREDIT: u64 = 0x56495345424B4352;
 const DEBIT: u64 = 0x56495345424B4442;
@@ -15,6 +14,7 @@ const NOT_FOUND: u32 = 6; // VISE_ERR_NOT_FOUND in sdk/include/vise.h
 
 pub(super) struct Bank<F>(F);
 
+#[cfg(windows)]
 impl StoryHost<'_> {
     pub(super) fn bank(&self) -> Option<Bank<impl Fn(u64, &[u64]) -> Result<i64, u32> + '_>> {
         let n = unsafe { Natives::from_host(self.host) }?;
@@ -38,6 +38,7 @@ impl<F: Fn(u64, &[u64]) -> Result<i64, u32>> Bank<F> {
     pub(super) fn balance(&self) -> Option<i64> {
         self.read().ok()
     }
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub(super) fn room(&self) -> Option<i64> {
         self.amount(ROOM, &[])
     }

@@ -1,7 +1,9 @@
 build/
+dist/
 *.tmp
 *.user
 /target/
 wallet.key
 *.pds
+*.vns
 *.dpapi

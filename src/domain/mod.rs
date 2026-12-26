@@ -1,24 +1,33 @@
-mod ledger;
-#[cfg(test)]
-pub(crate) use ledger::Trade;
-pub(crate) use ledger::{can_credit, positive, Ledger};
-#[derive(Clone, Debug, Default)]
-pub struct Coin {
-    pub mint: String,
+pub mod ledger;
+
+pub use ledger::{Ledger, Position, Trade, WalletTx};
+
+/// Default fictional gameplay conversion rate: 1 BuckMe USD = 1,000 VND
+/// (so e.g. 44,200 VND = $44.20, 47,100 VND = $47.10).
+pub const DEFAULT_VND_PER_USD: i64 = 1_000;
+pub const MIN_VND_PER_USD: i64 = 100;
+pub const MAX_VND_PER_USD: i64 = 1_000_000;
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Stock {
+    pub ticker: String,
     pub name: String,
-    pub symbol: String,
-    pub price: f64,
-    pub cap: f64,
-    pub liquidity: f64,
-    pub change: f64,
+    pub company_name: String,
+    /// Verified closing price in VND. `None` marks the stock unavailable for trading.
+    pub price_vnd: Option<i64>,
+    pub reference_price_vnd: Option<i64>,
+    pub change_pct: f64,
+    pub price_date: String,
+    pub currency: String,
+    pub sector: String,
 }
-#[derive(Clone, Debug, Default)]
-pub struct Order {
-    pub mint: String,
-    pub symbol: String,
-    pub buy: bool,
-    pub fraction: f64,
-    pub target_sol: Option<f64>,
-    pub reference: f64,
-    pub time: u64,
+
+impl Stock {
+    pub fn is_tradable(&self) -> bool {
+        self.price_vnd.is_some_and(|p| p > 0)
+    }
+
+    pub fn valid_price_vnd(&self) -> Option<i64> {
+        self.price_vnd.filter(|&p| p > 0)
+    }
 }
