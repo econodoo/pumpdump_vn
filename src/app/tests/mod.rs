@@ -39,6 +39,7 @@ fn bind_new(app: &mut App, dir: &Fixture) -> Bridge {
     let bridge = Bridge::default();
     app.bind(dir.0.clone(), bridge.clone());
     app.apply_story(Some((1, Vec::new())));
+    app.wallet = Ledger::default();
     app.bank = Some(1000);
     bridge
 }

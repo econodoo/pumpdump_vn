@@ -41,7 +41,7 @@ unsafe extern "C" fn save_get(
     len: *mut u32,
     present: *mut i32,
 ) -> i32 {
-    assert_eq!(CStr::from_ptr(name), c"vnstocks.ledger.v1");
+    assert_eq!(CStr::from_ptr(name), c"vifc.ledger.v1");
     let bytes = SAVE.lock().unwrap();
     SAVE_READS.fetch_add(1, SeqCst);
     *generation = GENERATION;
@@ -62,7 +62,7 @@ unsafe extern "C" fn save_set(
     data: *const u8,
     len: u32,
 ) -> i32 {
-    assert_eq!(CStr::from_ptr(name), c"vnstocks.ledger.v1");
+    assert_eq!(CStr::from_ptr(name), c"vifc.ledger.v1");
     if generation != GENERATION || len > 4096 {
         return 2;
     }
@@ -83,11 +83,8 @@ extern "C" fn unreg(_: usize, _: u64) -> i32 {
     0
 }
 unsafe extern "C" fn add(_: usize, id_str: *const i8, label: *const i8, key: u64, id: *mut u32) -> i32 {
-    assert_eq!(CStr::from_ptr(id_str), c"vnstocks");
-    assert_eq!(
-        CStr::from_ptr(label).to_bytes(),
-        "VN Stocks \u{1F1FB}\u{1F1F3}".as_bytes()
-    );
+    assert_eq!(CStr::from_ptr(id_str), c"vifc");
+    assert_eq!(CStr::from_ptr(label).to_bytes(), b"VIFC");
     assert_eq!(key, 88);
     *id = 67;
     7

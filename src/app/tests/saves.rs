@@ -76,11 +76,42 @@ fn story_saves_isolate_separate_playthroughs() {
     assert!(!app.wallet.positions.contains_key("FPT"));
     assert!(app.wallet.positions.contains_key("VCB"));
 
-    // Switch to a brand new empty story save -> fresh zeroed account
+    // Switch to a brand new empty story save -> loads VIFC $500k crash demo portfolio
     app.apply_story(Some((12, Vec::new())));
     assert!(!app.locked);
     assert_eq!(app.wallet.cash_vnd, 0);
-    assert!(app.wallet.positions.is_empty());
+    assert_eq!(app.wallet.positions.len(), 3);
+    assert_eq!(app.wallet.holdings_cost_vnd(), 500_000_000);
+    assert!(app.wallet.positions.contains_key("VIC"));
+    assert!(app.wallet.positions.contains_key("FPT"));
+    assert!(app.wallet.positions.contains_key("CMG"));
+
+    // Check loss percentages on verified Dec 25, 2026 prices
+    let fpt_loss = 100.0
+        * app.wallet.positions["FPT"]
+            .unrealized_pnl_vnd(app.feed.quote("FPT").unwrap().price_vnd.unwrap())
+            .unwrap() as f64
+        / app.wallet.positions["FPT"].cost_vnd as f64;
+    let cmg_loss = 100.0
+        * app.wallet.positions["CMG"]
+            .unrealized_pnl_vnd(app.feed.quote("CMG").unwrap().price_vnd.unwrap())
+            .unwrap() as f64
+        / app.wallet.positions["CMG"].cost_vnd as f64;
+    let vic_loss = 100.0
+        * app.wallet.positions["VIC"]
+            .unrealized_pnl_vnd(app.feed.quote("VIC").unwrap().price_vnd.unwrap())
+            .unwrap() as f64
+        / app.wallet.positions["VIC"].cost_vnd as f64;
+    assert!((fpt_loss - -55.01).abs() < 0.1, "FPT loss={fpt_loss}");
+    assert!((-45.0..-35.0).contains(&cmg_loss), "CMG loss={cmg_loss}");
+    assert!((-40.0..-30.0).contains(&vic_loss), "VIC loss={vic_loss}");
+
+    // Demo portfolio roundtrips cleanly through VNS2 snapshot encoding
+    let demo_blob = crate::storage::snapshot::encode(&dir.0, &app.wallet).unwrap();
+    assert_eq!(
+        crate::storage::snapshot::decode(&dir.0, &demo_blob).unwrap(),
+        app.wallet
+    );
 
     // Reload story A -> intact
     app.apply_story(Some((13, blob_a)));

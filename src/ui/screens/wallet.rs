@@ -23,10 +23,9 @@ impl View {
         self.label("BuckMe · VND", 170., 77., 172., 14., MUTED, true, 2);
 
         self.fill(15., 106., 330., 162., 20., 0x151723);
-        // Vietnam badge + simulation FX rate
-        self.fill(28., 120., 36., 36., 18., VN_RED);
-        self.label("★", 28., 119., 36., 20., GOLD, true, 1);
-        self.label("Simulation FX Rate", 74., 119., 175., 14., MUTED, true, 0);
+        // VIFC badge icon + simulation FX rate (pixel icon avoids missing Unicode star glyphs)
+        self.image(crate::platform::vise::icon::pixels(), 64, 28., 120., 36., 0.);
+        self.label("VIFC FX Rate", 74., 119., 175., 14., MUTED, true, 0);
         self.label(
             format!("$1 = {}", format_vnd(app.vnd_per_usd)),
             74.,
@@ -40,7 +39,7 @@ impl View {
 
         self.fill(28., 184., 304., 1., 0., 0x303241);
         self.label("BuckMe USD", 28., 194., 144., 13., MUTED, false, 0);
-        self.label("VN Stocks Cash", 172., 194., 160., 13., MUTED, false, 2);
+        self.label("VIFC Cash", 172., 194., 160., 13., MUTED, false, 2);
         self.label(
             app.bank
                 .map_or_else(|| "Unavailable".into(), |usd| format!("${}", group_i64(usd))),

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "vn-stocks",
-  "name": "VN Stocks",
+  "name": "VIFC",
   "author": "econodoo",
   "homepage": "https://github.com/econodoo/pumpdump_vn",
   "license": "MIT",
@@ -30,6 +30,28 @@
   ],
   "conflicts": [],
   "versions": [
+    {
+      "version": "0.1.3",
+      "released": "2026-12-26",
+      "asset": {
+        "url": "https://github.com/econodoo/pumpdump_vn/releases/download/v0.1.3/VNStocks-v0.1.3-win64.zip",
+        "sha256": "3b76150af69a769d0659741f77fc2f918501d61bd18bc52170dbbccab6ddabc9",
+        "size": 782384
+      },
+      "builds": {
+        "vodka": "untested"
+      },
+      "install": [
+        {
+          "from": "VNStocks.asi",
+          "to": "{exe}/plugins/"
+        }
+      ],
+      "keep_on_update": [],
+      "changelog": {
+        "en": "Renamed app to VIFC (removed Unicode flag rectangles), added CMG with verified 24-day candles, and pre-seeded a $500k crash portfolio (FPT -55%, CMG -41%, VIC -37%)."
+      }
+    },
     {
       "version": "0.1.2",
       "released": "2026-12-26",

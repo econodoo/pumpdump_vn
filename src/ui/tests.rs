@@ -13,7 +13,7 @@ fn usd_and_vnd_formatting() {
     assert_eq!(format_signed_usd(-20_000, 1_000), "−$20.00");
     assert_eq!(short_usd(2_000_000_000, 1_000), "$2.00M");
     assert_eq!(format_vnd(47_100), "47,100 VND");
-    assert_eq!(short_vnd(25_000_000), "25.0M ₫");
+    assert_eq!(short_vnd(25_000_000), "25.0M VND");
 }
 
 #[test]

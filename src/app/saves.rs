@@ -38,7 +38,7 @@ impl App {
             self.generation = g;
             self.bridge.as_ref()?;
             if bytes.is_empty() {
-                Some(Ledger::default())
+                Some(Ledger::demo_crash_portfolio())
             } else {
                 crate::storage::snapshot::decode(self.file.parent()?, &bytes)
             }

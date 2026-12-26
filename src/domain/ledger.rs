@@ -97,6 +97,38 @@ pub fn unix_time() -> u64 {
 }
 
 impl Ledger {
+    /// Pre-seeded VIFC crash portfolio ($500,000 original investment across FPT, CMG, and VIC):
+    /// - FPT: 2,400 sh @ $104.70 ($251,280 invested -> $113,040 now, -55.0%)
+    /// - CMG: 4,000 sh @ $32.18  ($128,720 invested -> $76,000 now,  -41.0%)
+    /// - VIC:   320 sh @ $375.00 ($120,000 invested -> $75,776 now,  -36.9%)
+    /// Total invested: $500,000.00 -> ~$264,816.00 (-47.0% unrealized crash).
+    pub fn demo_crash_portfolio() -> Self {
+        let mut ledger = Self::default();
+        let t0 = unix_time().saturating_sub(86_400 * 14);
+        let _ = ledger.deposit_from_buckme(500_000, crate::domain::DEFAULT_VND_PER_USD, t0);
+
+        let entries = [
+            ("FPT", 2_400u64, 104_700i64, t0 + 300),
+            ("CMG", 4_000u64, 32_180i64, t0 + 600),
+            ("VIC", 320u64, 375_000i64, t0 + 900),
+        ];
+        for (ticker, shares, entry_price_vnd, ts) in entries {
+            let entry_stock = Stock {
+                ticker: ticker.to_owned(),
+                name: ticker.to_owned(),
+                company_name: ticker.to_owned(),
+                price_vnd: Some(entry_price_vnd),
+                reference_price_vnd: Some(entry_price_vnd),
+                change_pct: 0.0,
+                price_date: "2026-12-12".to_owned(),
+                currency: "VND".to_owned(),
+                sector: String::new(),
+            };
+            let _ = ledger.buy_shares(&entry_stock, shares, ts);
+        }
+        ledger
+    }
+
     /// Convert BuckMe USD into VND at the configured simulation rate.
     /// Exact integer multiplication guarantees zero rounding drift.
     pub fn deposit_from_buckme(&mut self, usd: i64, vnd_per_usd: i64, time: u64) -> Option<i64> {

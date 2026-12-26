@@ -7,12 +7,12 @@ fn market_loads_all_25_stocks_offline_with_filter_and_search() {
     let _bridge = bind_new(&mut app, &dir);
     app.visible(true);
 
-    // All 25 VN30 stocks display offline immediately
+    // All 26 stocks (25 VN30 + CMG) display offline immediately
     assert!(app.feed.market_closed);
     assert_eq!(app.feed.price_date, "2026-12-25");
-    assert_eq!(app.items().len(), 25);
+    assert_eq!(app.items().len(), 26);
 
-    // Sector filter via Tab cycles to Banks (12 VN30 banks in our 25-stock list)
+    // Sector filter via Tab cycles to Banks (12 VN30 banks)
     app.key(VK_TAB);
     assert_eq!(app.sector_label(), "Banks");
     let banks = app.items();
@@ -22,7 +22,7 @@ fn market_loads_all_25_stocks_offline_with_filter_and_search() {
     // Reset filter with Back (R)
     app.key(VK_R);
     assert_eq!(app.sector_label(), "All");
-    assert_eq!(app.items().len(), 25);
+    assert_eq!(app.items().len(), 26);
 
     // Search via Space + typing "FPT"
     app.key(VK_SPACE);
@@ -41,7 +41,7 @@ fn market_loads_all_25_stocks_offline_with_filter_and_search() {
     // Back clears search without closing the app
     app.key(VK_R);
     assert!(app.feed.active);
-    assert_eq!(app.items().len(), 25);
+    assert_eq!(app.items().len(), 26);
 }
 
 #[test]

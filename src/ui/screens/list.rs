@@ -15,7 +15,7 @@ impl View {
 
     fn market_list(&self, app: &mut App) {
         // Header + Market closed badge
-        self.label("VN30 Market", 16., 65., 155., 20., WHITE, true, 0);
+        self.label("VIFC Market", 16., 65., 155., 20., WHITE, true, 0);
         self.fill(168., 67., 178., 25., 10., AMBER_BG);
         self.label(
             format!("Closed · {}", app.feed.price_date),
@@ -174,22 +174,28 @@ impl View {
             2,
         );
 
-        // Portfolio summary card: Total Value, Available Cash, Profit & Loss
+        // Portfolio summary card: Total Value, P&L, Invested Cost, Available Cash
         let total_val = app.total_portfolio_value_vnd();
         let cash = app.wallet.cash_vnd;
+        let invested = app.wallet.holdings_cost_vnd();
         let unreal = app.unrealized_pnl_vnd();
         let total_pnl = unreal.saturating_add(app.wallet.realized_pnl_vnd);
 
         self.fill(14., 106., 332., 106., 16., PANEL);
         self.label("Total portfolio value", 26., 114., 190., 13., MUTED, false, 0);
-        self.label("P&L", 220., 114., 114., 13., MUTED, false, 2);
+        let pnl_pct_label = if invested > 0 {
+            format!("P&L ({:+.1}%)", 100.0 * unreal as f64 / invested as f64)
+        } else {
+            "P&L".to_owned()
+        };
+        self.label(pnl_pct_label, 198., 114., 136., 13., tone_i64(total_pnl), true, 2);
         let total_str = format_usd(total_val, app.vnd_per_usd);
         self.label(
             &total_str,
             26.,
             133.,
-            194.,
-            if total_str.len() > 12 { 16. } else { 19. },
+            184.,
+            if total_str.len() > 11 { 16. } else { 19. },
             WHITE,
             true,
             0,
@@ -197,22 +203,31 @@ impl View {
         let pnl_str = format_signed_usd(total_pnl, app.vnd_per_usd);
         self.label(
             &pnl_str,
-            200.,
+            196.,
             135.,
-            134.,
+            138.,
             if pnl_str.len() > 11 { 13. } else { 15. },
             tone_i64(total_pnl),
             true,
             2,
         );
         self.fill(26., 168., 308., 1., 0., 0x2c2f36);
-        self.label("Available cash", 26., 177., 130., 13., MUTED, false, 0);
         self.label(
-            format_usd(cash, app.vnd_per_usd),
-            156.,
+            format!("Cost {}", short_usd(invested, app.vnd_per_usd)),
+            26.,
             177.,
-            178.,
-            14.,
+            154.,
+            13.,
+            MUTED,
+            true,
+            0,
+        );
+        self.label(
+            format!("Cash {}", short_usd(cash, app.vnd_per_usd)),
+            180.,
+            177.,
+            154.,
+            13.,
             MINT,
             true,
             2,

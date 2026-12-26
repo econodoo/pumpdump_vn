@@ -1,6 +1,19 @@
 # Changelog
 
-All notable changes to **VN Stocks 🇻🇳** for GTA VI are documented in this file.
+All notable changes to **VIFC (VN Stocks)** for GTA VI are documented in this file.
+
+## [0.1.3] - 2026-12-26
+
+### Changed
+
+- **Renamed app to `VIFC`** (Vietnam International Financial Center) and removed Unicode emoji/missing glyphs (`🇻🇳`, `★`, `₫`) that rendered as rectangles in Windows GDI+ `Segoe UI`.
+- **Added `CMG` (CMC Corporation, HOSE)** with verified December 25, 2026 closing price (`19,000 VND` / `$19.00`, `-6.63%`) and 24-day verified OHLC candlesticks (`2026-11-23` through `2026-12-25`).
+- **Pre-seeded $500,000 Crash Portfolio on fresh VIFC saves (`vifc.ledger.v1`)**:
+  - `FPT`: 2,400 shares @ `$104.70` (`$251,280` invested -> `$113,040` now, **`-55.0%`**)
+  - `CMG`: 4,000 shares @ `$32.18` (`$128,720` invested -> `$76,000` now, **`-41.0%`**)
+  - `VIC`: 320 shares @ `$375.00` (`$120,000` invested -> `$75,776` now, **`-36.9%`**)
+  - Total original investment: **`$500,000.00`** -> **`$264,816.00`** (**`-$235,184.00` / `-47.0%`** unrealized P&L).
+- Portfolio summary card now shows overall P&L `%` and original `Cost` alongside `Cash`.
 
 ## [0.1.2] - 2026-12-26
 

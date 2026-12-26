@@ -63,13 +63,13 @@ pub(super) fn short_vnd(value: i64) -> String {
     let sign = if value < 0 { "−" } else { "" };
     let abs = value.unsigned_abs();
     if abs >= 1_000_000_000 {
-        format!("{sign}{:.2}B ₫", abs as f64 / 1e9)
+        format!("{sign}{:.2}B VND", abs as f64 / 1e9)
     } else if abs >= 10_000_000 {
-        format!("{sign}{:.1}M ₫", abs as f64 / 1e6)
+        format!("{sign}{:.1}M VND", abs as f64 / 1e6)
     } else if abs >= 1_000_000 {
-        format!("{sign}{:.2}M ₫", abs as f64 / 1e6)
+        format!("{sign}{:.2}M VND", abs as f64 / 1e6)
     } else {
-        format!("{sign}{} ₫", group_u64(abs))
+        format!("{sign}{} VND", group_u64(abs))
     }
 }
 

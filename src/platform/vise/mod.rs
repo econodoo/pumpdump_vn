@@ -33,19 +33,19 @@ use std::{
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
 
 #[cfg(windows)]
-pub(super) const APP_LABEL: &CStr = c"VN Stocks \xF0\x9F\x87\xBB\xF0\x9F\x87\xB3";
+pub(super) const APP_LABEL: &CStr = c"VIFC";
 #[cfg(windows)]
-pub(super) const APP_ID: &CStr = c"vnstocks";
+pub(super) const APP_ID: &CStr = c"vifc";
 #[cfg(windows)]
-pub(super) const ICON_NAME: &CStr = c"vnstocks_icon";
+pub(super) const ICON_NAME: &CStr = c"vifc_icon";
 #[cfg(windows)]
 const NAMES: [&CStr; 3] = [
-    c"vnstocks_frame_a",
-    c"vnstocks_frame_b",
-    c"vnstocks_frame_c",
+    c"vifc_frame_a",
+    c"vifc_frame_b",
+    c"vifc_frame_c",
 ];
 #[cfg(windows)]
-const BLOB: &CStr = c"vnstocks.ledger.v1";
+const BLOB: &CStr = c"vifc.ledger.v1";
 
 #[cfg(windows)]
 const KEYS: [u16; 9] = [
@@ -189,9 +189,9 @@ unsafe extern "C" fn vise_plugin_init(host: *const Host, info: *mut Info) -> i32
             size: size_of::<Info>() as u32,
             major: 1,
             minor: 1,
-            name: text("VN Stocks \u{1F1FB}\u{1F1F3}"),
+            name: text("VIFC"),
             version: text(env!("CARGO_PKG_VERSION")),
-            author: text("VN Stocks"),
+            author: text("VIFC"),
         });
         let Ok(mut state) = PLUGIN.lock() else {
             return 8;

@@ -274,6 +274,15 @@ pub const VN30_STOCKS_2026_12_25: &[(&str, &str, &str, Option<i64>, Option<i64>,
         2.37,
         "Banks",
     ),
+    (
+        "CMG",
+        "CMC Corp",
+        "CMC Corporation",
+        Some(19_000),
+        Some(20_350),
+        -6.63,
+        "Technology",
+    ),
 ];
 
 pub fn default_vn30_stocks() -> Vec<VnStock> {
@@ -399,14 +408,14 @@ mod tests {
     fn loads_all_25_verified_vn30_stocks() {
         let provider = OfflineVn30Provider::new();
         let stocks = provider.list();
-        assert_eq!(stocks.len(), 25);
+        assert_eq!(stocks.len(), 26);
         assert!(provider.is_market_closed());
         assert_eq!(provider.price_date(), "2026-12-25");
 
         let expected: BTreeSet<&str> = [
             "VIC", "VHM", "VCB", "CTG", "BID", "TCB", "VPB", "MBB", "VPL", "GAS", "MCH", "HPG",
             "HDB", "STB", "VNM", "ACB", "VJC", "GVR", "MWG", "LPB", "BSR", "FPT", "MSN", "SHB",
-            "VIB",
+            "VIB", "CMG",
         ]
         .into_iter()
         .collect();
@@ -452,6 +461,7 @@ mod tests {
             ("MSN", 61_100),
             ("SHB", 10_200),
             ("VIB", 12_950),
+            ("CMG", 19_000),
         ];
         for (ticker, expected_vnd) in expected_prices {
             let quote = provider.quote(ticker).expect(ticker);

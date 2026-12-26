@@ -20,9 +20,9 @@ pub const PARGB32: i32 = 0x000e200b;
 impl View {
     fn draw(&self, app: &mut App) {
         let time = now();
-        // Top app bar with distinct VN Stocks icon and VND cash pill
+        // Top app bar with distinct VIFC icon and cash pill (ASCII-only title for crisp GDI+ rendering)
         self.image(crate::platform::vise::icon::pixels(), 64, 14., 13., 32., 0.);
-        self.label("VN Stocks 🇻🇳", 52., 15., 152., 17., WHITE, true, 0);
+        self.label("VIFC", 52., 15., 152., 19., WHITE, true, 0);
         if app.detail || app.tab == 0 {
             self.fill(208., 14., 138., 32., 16., 0x16271f);
             let cash = short_usd(app.wallet.cash_vnd, app.vnd_per_usd);
@@ -38,7 +38,7 @@ impl View {
             );
         } else {
             self.fill(244., 17., 102., 26., 12., AMBER_BG);
-            self.label("HOSE · VN30", 244., 19., 102., 12., GOLD, true, 1);
+            self.label("VIFC · HOSE", 244., 19., 102., 12., GOLD, true, 1);
         }
         self.fill(0., 59., 360., 1., 0., 0x202124);
 
