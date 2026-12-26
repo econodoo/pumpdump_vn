@@ -4,8 +4,8 @@
 //! December 25, 2026 (cross-checked against VNDirect Finfo API and CafeF PriceHistory).
 //! No external network requests are made during gameplay in v0.1.
 
-use super::StockProvider;
-use crate::domain::Stock;
+use super::{vn30_candles, StockProvider};
+use crate::domain::{Candle, Stock};
 
 pub const PRICE_DATE: &str = "2026-12-25";
 pub const CURRENCY: &str = "VND";
@@ -347,6 +347,10 @@ impl StockProvider for OfflineVn30Provider {
     }
 
     fn chart(&self, ticker: &str) -> Vec<i64> {
+        let candles = self.candles(ticker);
+        if !candles.is_empty() {
+            return candles.into_iter().map(|c| c.close_vnd).collect();
+        }
         let Some(stock) = self
             .stocks
             .iter()
@@ -361,6 +365,20 @@ impl StockProvider for OfflineVn30Provider {
             Some(reference) => vec![reference, close],
             None => vec![close],
         }
+    }
+
+    fn candles(&self, ticker: &str) -> Vec<Candle> {
+        let Some(stock) = self
+            .stocks
+            .iter()
+            .find(|s| s.ticker.eq_ignore_ascii_case(ticker))
+        else {
+            return Vec::new();
+        };
+        if !stock.is_available() {
+            return Vec::new();
+        }
+        vn30_candles::candles_for(&stock.ticker)
     }
 
     fn is_market_closed(&self) -> bool {
@@ -461,5 +479,26 @@ mod tests {
         assert!(!stock.is_tradable());
         assert_eq!(stock.valid_price_vnd(), None);
         assert!(provider.chart("TEST").is_empty());
+        assert!(provider.candles("TEST").is_empty());
+    }
+
+    #[test]
+    fn all_25_stocks_have_24_verified_ohlc_candles_ending_at_close() {
+        let provider = OfflineVn30Provider::new();
+        for stock in provider.list() {
+            let candles = provider.candles(&stock.ticker);
+            assert_eq!(candles.len(), 24, "expected 24 candles for {}", stock.ticker);
+            for c in &candles {
+                assert!(c.low_vnd > 0);
+                assert!(c.high_vnd >= c.open_vnd && c.high_vnd >= c.close_vnd);
+                assert!(c.low_vnd <= c.open_vnd && c.low_vnd <= c.close_vnd);
+            }
+            assert_eq!(
+                Some(candles.last().unwrap().close_vnd),
+                stock.price_vnd,
+                "last candle close must match verified 2026-12-25 close for {}",
+                stock.ticker
+            );
+        }
     }
 }

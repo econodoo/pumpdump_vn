@@ -31,6 +31,28 @@
   "conflicts": [],
   "versions": [
     {
+      "version": "0.1.2",
+      "released": "2026-12-26",
+      "asset": {
+        "url": "https://github.com/econodoo/pumpdump_vn/releases/download/v0.1.2/VNStocks-v0.1.2-win64.zip",
+        "sha256": "fb5b30a539b03ed6e83808da844f179911bd359b83daa8600bad54ec4b548348",
+        "size": 780179
+      },
+      "builds": {
+        "vodka": "untested"
+      },
+      "install": [
+        {
+          "from": "VNStocks.asi",
+          "to": "{exe}/plugins/"
+        }
+      ],
+      "keep_on_update": [],
+      "changelog": {
+        "en": "Added 24-day verified OHLC Japanese candlestick charts for all 25 VN30 stocks, 24-day Market sparklines, and green/red price & daily change coloring."
+      }
+    },
+    {
       "version": "0.1.1",
       "released": "2026-12-26",
       "asset": {

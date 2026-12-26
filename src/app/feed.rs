@@ -1,4 +1,7 @@
-use crate::{domain::Stock, providers::Market};
+use crate::{
+    domain::{Candle, Stock},
+    providers::Market,
+};
 use std::collections::BTreeMap;
 
 pub struct Feed {
@@ -67,6 +70,10 @@ impl Feed {
 
     pub fn chart(&self, ticker: &str) -> Vec<i64> {
         self.market.chart(ticker)
+    }
+
+    pub fn candles(&self, ticker: &str) -> Vec<Candle> {
+        self.market.candles(ticker)
     }
 
     pub fn visible(&mut self, show: bool) {

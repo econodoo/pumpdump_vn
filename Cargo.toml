@@ -1,6 +1,6 @@
 [package]
 name = "vnstocks"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "VN Stocks - GTA VI in-game phone application for trading Vietnamese VN30 stocks offline"
 license = "MIT"

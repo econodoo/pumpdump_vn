@@ -14,53 +14,61 @@ impl View {
     }
 
     fn instrument(&self, stock: &Stock, vnd_per_usd: i64) {
-        self.stock_avatar(stock, 18., 74.);
-        self.label(&stock.ticker, 76., 69., 142., 20., WHITE, true, 0);
-        self.label(&stock.company_name, 76., 99., 178., 13., MUTED, false, 0);
-        self.label(&stock.sector, 76., 118., 160., 12., GOLD, true, 0);
+        self.stock_avatar(stock, 18., 72.);
+        self.label(&stock.ticker, 76., 67., 136., 20., WHITE, true, 0);
+        self.label(&stock.company_name, 76., 96., 182., 12., MUTED, false, 0);
+        self.label(&stock.sector, 76., 114., 160., 12., GOLD, true, 0);
 
-        let change_str = format!("{:+.2}%", stock.change_pct);
+        // Prominent colored daily change pill (top-right)
+        let (badge_bg, badge_fg, sign) = if stock.change_pct >= 0.0 {
+            (0x10361e, MINT, "+")
+        } else {
+            (0x401820, RED, "")
+        };
+        self.fill(254., 72., 90., 28., 9., badge_bg);
         self.label(
-            change_str,
-            222.,
-            72.,
-            122.,
-            18.,
-            tone_f64(stock.change_pct),
+            format!("{sign}{:.2}%", stock.change_pct),
+            254.,
+            74.,
+            90.,
+            15.,
+            badge_fg,
             true,
-            2,
+            1,
         );
-        self.label("DAY CHG", 222., 100., 122., 11., MUTED, true, 2);
+        self.label("DAILY CHG", 254., 104., 90., 10., MUTED, true, 1);
 
         if let Some(price) = stock.valid_price_vnd() {
             let price_str = format_usd(price, vnd_per_usd);
+            let price_col = tone_f64(stock.change_pct);
+            self.label(&price_str, 16., 138., 154., 25., price_col, true, 0);
+
+            // Dollar change beside price (e.g. "+$1.60" or "-$0.45") + exact VND
+            let delta_vnd = stock
+                .reference_price_vnd
+                .map(|r| price - r)
+                .unwrap_or(0);
             self.label(
-                &price_str,
+                format!(
+                    "{}  ·  {}",
+                    format_signed_usd(delta_vnd, vnd_per_usd),
+                    format_vnd(price)
+                ),
                 16.,
-                146.,
-                200.,
-                25.,
-                WHITE,
+                171.,
+                214.,
+                12.,
+                badge_fg,
                 true,
                 0,
             );
-            self.label(
-                format_vnd(price),
-                16.,
-                178.,
-                200.,
-                12.,
-                MUTED,
-                false,
-                0,
-            );
         } else {
-            self.label("Unavailable", 16., 148., 220., 22., RED, true, 0);
+            self.label("Unavailable", 16., 142., 220., 22., RED, true, 0);
         }
 
         // Prominent Market closed pill
-        self.fill(224., 151., 120., 26., 10., AMBER_BG);
-        self.label("Market closed", 224., 153., 120., 13., GOLD, true, 1);
+        self.fill(228., 145., 116., 25., 9., AMBER_BG);
+        self.label("Market closed", 228., 147., 116., 12., GOLD, true, 1);
     }
 
     fn position(&self, app: &App, stock: &Stock) {

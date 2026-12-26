@@ -2,6 +2,14 @@
 
 All notable changes to **VN Stocks 🇻🇳** for GTA VI are documented in this file.
 
+## [0.1.2] - 2026-12-26
+
+### Added
+
+- **24-Day Real OHLC Candlestick Charts (`src/providers/vn30_candles.rs`)**: Bundled 24 verified daily HOSE candlesticks (`2026-11-23` through `2026-12-25`) for all 25 VN30 stocks (still 100% offline during gameplay).
+- **Japanese Candlestick Renderer (`src/ui/price_chart.rs`)**: Stock Details now renders green/red daily candles with wicks, High/Low range labels, dashed close line, and last-session O/H/L summary.
+- **Red & Green Prices + Sparklines**: Market list now shows 24-day mini trend sparklines and colors prices & daily change badges in green/red; Stock Details displays colored price, dollar delta (`+$1.60` / `−$0.45`), and daily `%` change pill.
+
 ## [0.1.1] - 2026-12-26
 
 ### Fixed

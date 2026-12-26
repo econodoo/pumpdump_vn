@@ -2,8 +2,9 @@ pub mod catalog;
 pub mod charts;
 pub mod quotes;
 pub mod vn30;
+pub mod vn30_candles;
 
-use crate::domain::Stock;
+use crate::domain::{Candle, Stock};
 use vn30::OfflineVn30Provider;
 
 /// Provider abstraction for VN Stocks.
@@ -15,6 +16,7 @@ pub trait StockProvider: Send + Sync {
     fn list(&self) -> Vec<Stock>;
     fn quote(&self, ticker: &str) -> Option<Stock>;
     fn chart(&self, ticker: &str) -> Vec<i64>;
+    fn candles(&self, ticker: &str) -> Vec<Candle>;
     fn is_market_closed(&self) -> bool;
     fn price_date(&self) -> &str;
 }

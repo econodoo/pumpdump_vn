@@ -2,6 +2,15 @@ pub mod ledger;
 
 pub use ledger::{Ledger, Position, Trade, WalletTx};
 
+/// Single daily OHLC candlestick in exact integer VND.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Candle {
+    pub open_vnd: i64,
+    pub high_vnd: i64,
+    pub low_vnd: i64,
+    pub close_vnd: i64,
+}
+
 /// Default fictional gameplay conversion rate: 1 BuckMe USD = 1,000 VND
 /// (so e.g. 44,200 VND = $44.20, 47,100 VND = $47.10).
 pub const DEFAULT_VND_PER_USD: i64 = 1_000;

@@ -1,5 +1,7 @@
 use crate::app::App;
 use crate::ui::{theme::*, View};
+use std::ptr::null_mut;
+use windows_sys::Win32::Graphics::GdiPlus::*;
 
 impl View {
     pub(in crate::ui) fn list(&self, app: &mut App) {
@@ -89,30 +91,58 @@ impl View {
                 self.fill(18., y + 83., 324., 1., 0., 0x202023);
             }
             self.stock_avatar(stock, 20., y + 15.);
-            self.label(&stock.ticker, 76., y + 8., 116., 18., WHITE, true, 0);
+            self.label(&stock.ticker, 76., y + 8., 72., 18., WHITE, true, 0);
+
+            // Mini 24-day trend sparkline in green/red between ticker and price
+            let series = app.feed.chart(&stock.ticker);
+            if series.len() > 1 {
+                let lo = series.iter().copied().min().unwrap_or(0);
+                let hi = series.iter().copied().max().unwrap_or(lo);
+                let trend_col = tone_f64(stock.change_pct);
+                let pt = |n: usize| -> (f32, f32) {
+                    let px = 148.0 + 56.0 * n as f32 / (series.len() - 1) as f32;
+                    let py = if hi == lo {
+                        y + 22.0
+                    } else {
+                        y + 33.0 - 21.0 * ((series[n] - lo) as f64 / (hi - lo) as f64) as f32
+                    };
+                    (px, py)
+                };
+                let mut pen = null_mut();
+                unsafe {
+                    GdipCreatePen1(color(trend_col), 1.8, UnitWorld, &mut pen);
+                    for k in 1..series.len() {
+                        let (x1, y1) = pt(k - 1);
+                        let (x2, y2) = pt(k);
+                        GdipDrawLine(self.graphics, pen, x1, y1, x2, y2);
+                    }
+                    GdipDeletePen(pen);
+                }
+            }
+
             let subtitle = match stock.valid_price_vnd() {
                 Some(p) => format!("{} · {}", stock.name, format_vnd(p)),
                 None => format!("{} · {}", stock.name, stock.sector),
             };
-            self.label(subtitle, 76., y + 39., 162., 12., MUTED, false, 0);
+            self.label(subtitle, 76., y + 40., 174., 12., MUTED, false, 0);
 
             if let Some(price) = stock.valid_price_vnd() {
                 let price_str = format_usd(price, app.vnd_per_usd);
-                self.label(
-                    &price_str,
-                    218.,
-                    y + 7.,
-                    122.,
-                    if price_str.len() > 9 { 16. } else { 19. },
-                    WHITE,
-                    true,
-                    2,
-                );
                 let (bg, fg, sign) = if stock.change_pct >= 0.0 {
                     (0x10361e, MINT, "+")
                 } else {
                     (0x401820, RED, "")
                 };
+                self.label(
+                    &price_str,
+                    214.,
+                    y + 7.,
+                    126.,
+                    if price_str.len() > 9 { 16. } else { 19. },
+                    fg,
+                    true,
+                    2,
+                );
                 self.fill(260., y + 41., 78., 25., 7., bg);
                 self.label(
                     format!("{sign}{:.2}%", stock.change_pct),

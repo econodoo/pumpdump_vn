@@ -3,63 +3,134 @@ use crate::{domain::Stock, Feed};
 use std::ptr::null_mut;
 use windows_sys::Win32::Graphics::GdiPlus::*;
 
+const CANDLE_UP: u32 = 0x2ee58d;
+const CANDLE_DOWN: u32 = 0xff5370;
+
 impl View {
     pub(super) fn price_chart(&self, feed: &Feed, stock: &Stock, vnd_per_usd: i64) {
-        for y in (208..340).step_by(22) {
-            for x in (20..345).step_by(18) {
-                self.fill(x as f32, y as f32, 2., 2., 1., 0x292b2e);
+        // Subtle terminal grid dots
+        for y in (206..335).step_by(24) {
+            for x in (18..345).step_by(18) {
+                self.fill(x as f32, y as f32, 2., 2., 1., 0x24272c);
             }
         }
 
-        let points = feed.chart(&stock.ticker);
-        if let Some(close) = stock.valid_price_vnd() {
-            let reference = stock.reference_price_vnd.unwrap_or(close);
-            let rgb = tone_i64(close - reference);
-            let lo = points.iter().copied().min().unwrap_or(close);
-            let hi = points.iter().copied().max().unwrap_or(close);
+        let candles = feed.candles(&stock.ticker);
+        if !candles.is_empty() {
+            let lo = candles
+                .iter()
+                .map(|c| c.low_vnd)
+                .min()
+                .unwrap_or_default();
+            let hi = candles
+                .iter()
+                .map(|c| c.high_vnd)
+                .max()
+                .unwrap_or(lo);
+            let span = (hi - lo).max(1) as f64;
+            let top_y = 212.0f32;
+            let bot_y = 326.0f32;
+            let height = bot_y - top_y;
             let py = |val: i64| -> f32 {
                 if hi == lo {
-                    270.0
+                    top_y + height * 0.5
                 } else {
-                    322.0 - 94.0 * ((val - lo) as f64 / (hi - lo) as f64) as f32
+                    bot_y - height * ((val - lo) as f64 / span) as f32
                 }
             };
-            let y_ref = py(reference);
-            let y_close = py(close);
 
-            // Dashed reference baseline
-            for x in (22..330).step_by(12) {
-                self.fill(x as f32, y_ref, 6., 1.5, 0., 0x454a52);
+            // Dashed close reference line at the final verified close
+            if let Some(last) = candles.last() {
+                let y_last = py(last.close_vnd);
+                let line_col = if stock.change_pct >= 0.0 {
+                    0x1e5c3e
+                } else {
+                    0x632433
+                };
+                for x in (18..340).step_by(10) {
+                    self.fill(x as f32, y_last, 5., 1.2, 0., line_col);
+                }
             }
-            let mut pen = null_mut();
-            unsafe {
-                GdipCreatePen1(color(rgb), 3.0, UnitWorld, &mut pen);
-                GdipDrawLine(self.graphics, pen, 22., y_ref, 326., y_close);
-                GdipDeletePen(pen);
-            }
-            self.fill(18., y_ref - 4., 8., 8., 4., MUTED);
-            self.fill(322., y_close - 5., 10., 10., 5., WHITE);
 
+            // Draw Japanese candlesticks (wicks + solid green/red bodies)
+            let n = candles.len() as f32;
+            let left_x = 18.0f32;
+            let chart_w = 324.0f32;
+            let slot = chart_w / n;
+            let body_w = (slot * 0.62).clamp(3.0, 9.0);
+
+            for (i, c) in candles.iter().enumerate() {
+                let bullish = c.close_vnd >= c.open_vnd;
+                let col = if bullish { CANDLE_UP } else { CANDLE_DOWN };
+                let cx = left_x + (i as f32 + 0.5) * slot;
+                let y_hi = py(c.high_vnd);
+                let y_lo = py(c.low_vnd);
+                let y_o = py(c.open_vnd);
+                let y_c = py(c.close_vnd);
+
+                // Wick
+                let mut pen = null_mut();
+                unsafe {
+                    GdipCreatePen1(color(col), 1.6, UnitWorld, &mut pen);
+                    GdipDrawLine(self.graphics, pen, cx, y_hi, cx, y_lo);
+                    GdipDeletePen(pen);
+                }
+
+                // Body (minimum 2.4px height so dojis stay crisp)
+                let body_top = y_o.min(y_c);
+                let body_h = (y_o - y_c).abs().max(2.4);
+                self.fill(cx - body_w * 0.5, body_top, body_w, body_h, 1.0, col);
+            }
+
+            // High / Low price tags inside the chart corners
             self.label(
-                format!("Ref {}", format_usd(reference, vnd_per_usd)),
+                format!("H {}", format_usd(hi, vnd_per_usd)),
                 18.,
-                336.,
-                160.,
-                13.,
+                194.,
+                140.,
+                11.,
                 MUTED,
-                false,
+                true,
                 0,
             );
             self.label(
-                format!("Close {} ({})", format_usd(close, vnd_per_usd), format_vnd(close)),
-                148.,
-                336.,
-                194.,
-                12.,
-                WHITE,
+                format!("L {}", format_usd(lo, vnd_per_usd)),
+                18.,
+                332.,
+                140.,
+                11.,
+                MUTED,
                 true,
-                2,
+                0,
             );
+
+            // Last candle OHLC summary on right
+            if let Some(last) = candles.last() {
+                self.label(
+                    format!(
+                        "O {}  H {}  L {}",
+                        format_usd(last.open_vnd, vnd_per_usd),
+                        format_usd(last.high_vnd, vnd_per_usd),
+                        format_usd(last.low_vnd, vnd_per_usd)
+                    ),
+                    136.,
+                    332.,
+                    206.,
+                    11.,
+                    MUTED,
+                    false,
+                    2,
+                );
+            }
+        } else if let Some(close) = stock.valid_price_vnd() {
+            let reference = stock.reference_price_vnd.unwrap_or(close);
+            let rgb = tone_i64(close - reference);
+            let mut pen = null_mut();
+            unsafe {
+                GdipCreatePen1(color(rgb), 3.0, UnitWorld, &mut pen);
+                GdipDrawLine(self.graphics, pen, 22., 270., 326., 270.);
+                GdipDeletePen(pen);
+            }
         } else {
             self.label(
                 "Verified closing price unavailable",
@@ -73,22 +144,26 @@ impl View {
             );
         }
 
-        // Offline closing date & currency footer
+        // Offline closing date & candle timeframe footer
         self.label(
             format!("Market closed · {}", stock.price_date),
             16.,
-            361.,
-            204.,
+            359.,
+            200.,
             13.,
             GOLD,
             true,
             0,
         );
         self.label(
-            format!("HOSE · {}", stock.currency),
-            222.,
-            361.,
-            120.,
+            if candles.is_empty() {
+                format!("HOSE · {}", stock.currency)
+            } else {
+                format!("{}D Candles · HOSE", candles.len())
+            },
+            210.,
+            359.,
+            132.,
             13.,
             MUTED,
             false,
