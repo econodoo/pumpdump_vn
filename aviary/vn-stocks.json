@@ -31,6 +31,28 @@
   "conflicts": [],
   "versions": [
     {
+      "version": "0.1.1",
+      "released": "2026-12-26",
+      "asset": {
+        "url": "https://github.com/econodoo/pumpdump_vn/releases/download/v0.1.1/VNStocks-v0.1.1-win64.zip",
+        "sha256": "dba99e4b0dd13c6fb69c82509fd4a8a34305d99c2ad336e62d30cb77bb8c7500",
+        "size": 772241
+      },
+      "builds": {
+        "vodka": "untested"
+      },
+      "install": [
+        {
+          "from": "VNStocks.asi",
+          "to": "{exe}/plugins/"
+        }
+      ],
+      "keep_on_update": [],
+      "changelog": {
+        "en": "Fix Back/Exit (B/Circle/R) button being swallowed by the search-letter filter; add Esc as keyboard Back/Exit alias."
+      }
+    },
+    {
       "version": "0.1.0",
       "released": "2026-12-26",
       "asset": {

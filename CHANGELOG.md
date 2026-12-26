@@ -2,6 +2,13 @@
 
 All notable changes to **VN Stocks 🇻🇳** for GTA VI are documented in this file.
 
+## [0.1.1] - 2026-12-26
+
+### Fixed
+
+- Fixed Back / Exit (`B` / `Circle` / `R`) not responding in-game because `VK_R` (`82`) was accidentally filtered out by the `A`–`Z` search-typing check in the runtime loop.
+- Added `Esc` (`VK_ESCAPE`) as a keyboard Back / Exit alias.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added
