@@ -150,6 +150,7 @@ impl Plugin {
                 pressed[i] |= GetAsyncKeyState(*key as i32) < 0;
             }
             pressed[4] |= GetAsyncKeyState(VK_SHIFT as i32) < 0;
+            pressed[5] |= GetAsyncKeyState(VK_ESCAPE as i32) < 0;
             pressed[8] |= GetAsyncKeyState(VK_SPACE as i32) < 0;
         }
         if !self.running {
@@ -199,7 +200,8 @@ impl Plugin {
                 && if i == 26 {
                     GetAsyncKeyState(VK_BACK as i32) < 0
                 } else {
-                    GetAsyncKeyState(VK_A as i32 + i as i32) < 0
+                    let vk = VK_A + i as u16;
+                    vk != VK_R && GetAsyncKeyState(vk as i32) < 0
                 }
         });
         let alpha = if self.input.focused && foreground && searching {
@@ -213,21 +215,15 @@ impl Plugin {
         };
         self.alpha_keys = alphas;
 
-        // While typing a search query on keyboard, allow 'R' as a letter instead of Back.
-        let mut effective_pressed = pressed;
-        if searching && alpha == Some(VK_R) {
-            effective_pressed[5] = false;
-        }
-
         let time = now();
-        let key = self.input.sample(time, foreground, effective_pressed);
+        let key = self.input.sample(time, foreground, pressed);
         if self.input.force_close(time) {
             diag!("phone.close held_back");
             self.close(Some(ui));
             return;
         }
         let extra = alpha.or(digit);
-        if let Some(key) = key.or(extra.filter(|_| !effective_pressed[5])) {
+        if let Some(key) = key.or(extra.filter(|_| !pressed[5])) {
             let _ = self.runtime.tx.send(Command::Key(key));
         }
         let output = self.runtime.slot.lock().unwrap().take();

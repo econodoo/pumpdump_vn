@@ -35,8 +35,8 @@
       "released": "2026-12-26",
       "asset": {
         "url": "https://github.com/econodoo/pumpdump_vn/releases/download/v0.1.0/VNStocks-v0.1.0-win64.zip",
-        "sha256": "c99ef1705c3722e180d54b9cead983bb7aaf53b192e5973b82167ce710a543ee",
-        "size": 772476
+        "sha256": "ebfcaf301985b7fa1caf4f56c633108e8b766765855845ef2759d24f994db94f",
+        "size": 772902
       },
       "builds": {
         "vodka": "untested"

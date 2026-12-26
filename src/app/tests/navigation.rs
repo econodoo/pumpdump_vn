@@ -190,3 +190,23 @@ fn unavailable_stock_without_verified_price_cannot_be_traded() {
     assert_eq!(app.wallet.cash_vnd, 10_000_000);
     assert!(app.wallet.positions.is_empty());
 }
+
+#[test]
+fn back_key_exits_detail_and_closes_app() {
+    let dir = Fixture::new();
+    let mut app = App::default();
+    let _bridge = bind_new(&mut app, &dir);
+    app.visible(true);
+    assert!(app.feed.active);
+
+    // Open first stock detail with A / Enter, then press B / R to go back to Market
+    app.key(VK_RETURN);
+    assert!(app.detail);
+    app.key(VK_R);
+    assert!(!app.detail);
+    assert!(app.feed.active);
+
+    // Press B / R again on Market (no filter/search) to exit the phone app
+    app.key(VK_R);
+    assert!(!app.feed.active);
+}

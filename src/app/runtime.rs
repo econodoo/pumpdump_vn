@@ -100,7 +100,9 @@ impl Runtime {
                         }
                         Some(Command::Key(k)) if active => {
                             let numeric = k == 8 || (48..=57).contains(&k);
-                            let alpha = (65..=90).contains(&k);
+                            // VK_R (0x52 = 82) is the Back/Exit control (R / B / Circle) and
+                            // must never be swallowed as a search-only letter.
+                            let alpha = (65..=90).contains(&k) && k != crate::keys::VK_R;
                             if numeric && a.editor.is_none() && a.search_editor.is_none() {
                                 continue;
                             }
